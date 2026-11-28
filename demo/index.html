@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="legal-standard" content="0.1">
+  <title>Demo: banner disegnato dalla configurazione</title>
+  <link rel="stylesheet" href="demo.css">
+
+  <!-- 1. Configurazione (prima del banner). -->
+  <script>
+    window.legalConsentConfig = {
+      policyVersion: '2026-11-01',
+      cookiePolicyUrl: '/demo/cookie-policy.html',
+      privacyPolicyUrl: '/demo/privacy.html',
+      googleConsentMode: true,
+      reopenButton: 'bottom-left',
+      services: [
+        { id: 'google-analytics', name: 'Google Analytics 4', category: 'analytics', provider: 'Google Ireland Ltd', country: 'IE',
+          transfer: 'US (Data Privacy Framework)', purpose: 'Statistiche di visita aggregate.',
+          cookies: [{ name: '_ga', duration: '2 anni' }, { name: '_ga_*', duration: '2 anni' }], policy: 'https://policies.google.com/privacy' },
+        { id: 'hotjar', name: 'Hotjar', category: 'analytics', provider: 'Hotjar Ltd', country: 'MT', purpose: 'Mappe di calore e registrazioni anonime.',
+          cookies: [{ name: '_hjSessionUser_*', duration: '1 anno' }, { name: '_hjSession_*', duration: '30 minuti' }], policy: 'https://www.hotjar.com/legal/policies/privacy/' },
+        { id: 'meta-pixel', name: 'Meta Pixel', category: 'marketing', provider: 'Meta Platforms Ireland Ltd', country: 'IE',
+          transfer: 'US (Data Privacy Framework)', purpose: 'Misura delle campagne pubblicitarie e pubblico personalizzato.',
+          cookies: [{ name: '_fbp', duration: '3 mesi' }], policy: 'https://www.facebook.com/privacy/policy/' },
+        { id: 'youtube', name: 'YouTube', category: 'marketing', provider: 'Google Ireland Ltd', country: 'IE', transfer: 'US (Data Privacy Framework)',
+          purpose: 'Video incorporati.', cookies: [{ name: 'VISITOR_INFO1_LIVE', duration: '6 mesi' }, { name: 'YSC', duration: 'sessione' }],
+          policy: 'https://policies.google.com/privacy' },
+        { id: 'google-maps', name: 'Google Maps', category: 'preferences', provider: 'Google Ireland Ltd', country: 'IE', transfer: 'US (Data Privacy Framework)',
+          purpose: 'Mappa incorporata.', cookies: [{ name: 'NID', duration: '6 mesi' }], policy: 'https://policies.google.com/privacy' }
+      ]
+    };
+  </script>
+  <!-- 2. Il banner: un solo file, prima di ogni script di terze parti. -->
+  <script src="/dist/legal-consent.min.js"></script>
+
+  <!-- 3. Script di terze parti marcati con lo standard: type="text/plain" = non partono finché manca il consenso. -->
+  <script type="text/plain" data-legal-category="analytics" data-legal-service="google-analytics"
+          data-legal-src="https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"></script>
+  <script type="text/plain" data-legal-category="analytics" data-legal-service="google-analytics">
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-DEMO000000');
+  </script>
+  <script type="text/plain" data-legal-category="analytics" data-legal-service="hotjar">
+    (function(h,o,t,j,a,r){
+      h.hj=h.hj||function(){(h.hj.q=h.hj.q||[]).push(arguments)};
+      h._hjSettings={hjid:0,hjsv:6};
+      a=o.getElementsByTagName('head')[0];
+      r=o.createElement('script');r.async=1;
+      r.src=t+h._hjSettings.hjid+j+h._hjSettings.hjsv;
+      a.appendChild(r);
+    })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
+  </script>
+  <script type="text/plain" data-legal-category="marketing" data-legal-service="meta-pixel">
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '000000000000000');
+    fbq('track', 'PageView');
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Vai al contenuto</a>
+  <header class="site"><p class="logo">Rossi Srl</p><nav aria-label="Principale"><a href="/demo/">Home</a> <a href="/demo/markup.html">Demo con markup</a></nav></header>
+  <main id="main">
+    <h1>Demo del banner</h1>
+    <p>Questa pagina carica Google Analytics 4, Hotjar e il pixel di Meta, e incorpora un video di YouTube e una mappa di Google,
+      tutti marcati con lo standard <code>data-legal</code>. Prima del consenso non parte nessuna richiesta verso questi servizi.</p>
+    <p><a href="#video">Un link nella pagina</a> per provare la navigazione da tastiera.</p>
+
+    <h2 id="video">Video</h2>
+    <iframe data-legal-category="marketing" data-legal-service="youtube" width="560" height="315"
+            data-legal-src="https://www.youtube.com/embed/aqz-KE-bpKQ" title="Video dimostrativo su YouTube"
+            allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+
+    <h2>Dove siamo</h2>
+    <iframe data-legal-category="preferences" data-legal-service="google-maps" width="600" height="300"
+            data-legal-src="https://www.google.com/maps/embed?pb=!1m18!demo" title="Mappa della sede su Google Maps" loading="lazy"></iframe>
+  </main>
+  <footer class="site">
+    <div data-legal="company-info">
+      <span data-legal-field="name">Rossi Srl</span> · P.IVA <span data-legal-field="vat">01234567890</span> ·
+      <span data-legal-field="address">Via Roma 1, 00100 Roma</span>
+    </div>
+    <p><a href="/demo/privacy.html" data-legal="privacy-policy">Privacy</a> · <a href="/demo/cookie-policy.html" data-legal="cookie-policy">Cookie policy</a></p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,946 @@
+/*! legal-consent 0.1.0 | MIT | https://sitoanorma.it | standard data-legal 0.1 */
+
+// src/state.ts
+var STANDARD_VERSION = "0.1";
+var STORAGE_KEY = "legal-consent";
+var COOKIE_NAME = "legal_consent";
+var CATEGORIES = ["necessary", "preferences", "analytics", "marketing"];
+var isCategory = (c) => typeof c === "string" && CATEGORIES.includes(c);
+function normalizeCategories(input) {
+  const src = input && typeof input === "object" ? input : {};
+  const out = {};
+  for (const c of CATEGORIES) out[c] = c === "necessary" || src[c] === true;
+  return out;
+}
+function parseState(raw) {
+  if (!raw) return null;
+  let o;
+  try {
+    o = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!o || typeof o !== "object") return null;
+  const s = o;
+  if (typeof s.at !== "string" || Number.isNaN(Date.parse(s.at))) return null;
+  if (!s.categories || typeof s.categories !== "object") return null;
+  return {
+    v: typeof s.v === "string" ? s.v : STANDARD_VERSION,
+    id: typeof s.id === "string" ? s.id : "",
+    at: s.at,
+    policy: typeof s.policy === "string" ? s.policy : "",
+    categories: normalizeCategories(s.categories)
+  };
+}
+function addMonths(d, months) {
+  const r = new Date(d.getTime());
+  const day = r.getUTCDate();
+  r.setUTCDate(1);
+  r.setUTCMonth(r.getUTCMonth() + months);
+  const last = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth() + 1, 0)).getUTCDate();
+  r.setUTCDate(Math.min(day, last));
+  return r;
+}
+function isStillValid(s, o) {
+  if (s.policy !== o.policy) return false;
+  const now = o.now ?? /* @__PURE__ */ new Date();
+  return addMonths(new Date(s.at), o.maxAgeMonths).getTime() > now.getTime();
+}
+function randomId() {
+  const b = new Uint8Array(8);
+  const c = globalThis.crypto;
+  if (c && c.getRandomValues) c.getRandomValues(b);
+  else for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+function createState(categories, policy, now = /* @__PURE__ */ new Date(), id = randomId()) {
+  return { v: STANDARD_VERSION, id, at: now.toISOString().replace(/\.\d{3}Z$/, "Z"), policy, categories: normalizeCategories(categories) };
+}
+function newest(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return Date.parse(b.at) > Date.parse(a.at) ? b : a;
+}
+function cookieString(s, o) {
+  const now = o.now ?? /* @__PURE__ */ new Date();
+  const exp = addMonths(now, o.maxAgeMonths);
+  const maxAge = Math.round((exp.getTime() - now.getTime()) / 1e3);
+  let c = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(s))}; Path=/; Max-Age=${maxAge}; Expires=${exp.toUTCString()}; SameSite=Lax`;
+  if (o.domain) c += `; Domain=${o.domain}`;
+  if (o.secure) c += "; Secure";
+  return c;
+}
+function expiredCookieString(name, domain) {
+  return `${name}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${domain ? `; Domain=${domain}` : ""}`;
+}
+function readCookie(cookieHeader, name) {
+  for (const part of cookieHeader.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() !== name) continue;
+    try {
+      return decodeURIComponent(part.slice(i + 1).trim());
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+function matchCookieNames(cookieHeader, patterns) {
+  const res = patterns.map((p) => new RegExp("^" + p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$"));
+  const names = cookieHeader.split(";").map((p) => p.split("=")[0].trim()).filter(Boolean);
+  return names.filter((n2) => n2 !== COOKIE_NAME && res.some((r) => r.test(n2)));
+}
+function cookieDomains(host) {
+  const out = [void 0];
+  if (/^[\d.]+$/.test(host) || !host.includes(".")) return out;
+  const parts = host.split(".");
+  for (let i = 0; i < parts.length - 1; i++) out.push("." + parts.slice(i).join("."));
+  return out;
+}
+function revoked(prev, next) {
+  if (!prev) return [];
+  return CATEGORIES.filter((c) => prev[c] && !next[c]);
+}
+
+// src/declaration.ts
+var DECLARATION_SELECTOR = 'script[type="application/json"][data-legal="cookie-declaration"]';
+function cleanServices(input) {
+  if (!Array.isArray(input)) return [];
+  const out = [];
+  for (const raw of input) {
+    if (!raw || typeof raw !== "object") continue;
+    const s = raw;
+    if (typeof s.id !== "string" || typeof s.name !== "string" || !isCategory(s.category)) continue;
+    const svc = { id: s.id, name: s.name, category: s.category };
+    for (const k of ["provider", "purpose", "country", "transfer", "policy"]) if (typeof s[k] === "string") svc[k] = s[k];
+    if (Array.isArray(s.cookies)) {
+      svc.cookies = s.cookies.filter((c) => !!c && typeof c === "object" && typeof c.name === "string").map((c) => ({ name: c.name, duration: typeof c.duration === "string" ? c.duration : "", ...typeof c.purpose === "string" ? { purpose: c.purpose } : {} }));
+    }
+    out.push(svc);
+  }
+  return out;
+}
+function buildDeclaration(services, updated) {
+  const d = { v: STANDARD_VERSION, services: cleanServices(services) };
+  if (updated) d.updated = updated;
+  return d;
+}
+function parseDeclaration(json) {
+  if (!json) return null;
+  try {
+    const o = JSON.parse(json);
+    if (!o || typeof o !== "object") return null;
+    return { v: typeof o.v === "string" ? o.v : STANDARD_VERSION, ...typeof o.updated === "string" ? { updated: o.updated } : {}, services: cleanServices(o.services) };
+  } catch {
+    return null;
+  }
+}
+function byCategory(services) {
+  const out = { necessary: [], preferences: [], analytics: [], marketing: [] };
+  for (const s of services) out[s.category].push(s);
+  return out;
+}
+function declarationJson(d) {
+  return JSON.stringify(d, null, 2).replace(/</g, "\\u003c");
+}
+
+// src/i18n/it.ts
+var it = {
+  title: "Cookie e strumenti di terze parti",
+  description: "Usiamo cookie tecnici, necessari al funzionamento del sito, e, solo con il tuo consenso, cookie e strumenti di terze parti per {purposes}. Puoi accettare tutto, rifiutare tutto o scegliere per categoria; chiudere con la X equivale a rifiutare. Puoi cambiare idea quando vuoi da \xABPreferenze cookie\xBB. Maggiori informazioni nella {cookiePolicy}.",
+  cookiePolicyLink: "cookie policy",
+  privacyLink: "Informativa privacy",
+  accept: "Accetta tutto",
+  reject: "Rifiuta tutto",
+  settings: "Personalizza",
+  save: "Salva le scelte",
+  close: "Chiudi e rifiuta tutto",
+  prefsTitle: "Preferenze cookie",
+  prefsDescription: "Scegli quali categorie consentire. I cookie necessari sono sempre attivi perch\xE9 servono al funzionamento del sito. Le altre categorie restano spente finch\xE9 non le attivi. Puoi cambiare idea quando vuoi.",
+  prefsClose: "Chiudi le preferenze",
+  alwaysOn: "Sempre attivi",
+  reopen: "Preferenze cookie",
+  services: "Servizi e cookie",
+  noServices: "Nessun servizio dichiarato in questa categoria.",
+  provider: "Fornitore",
+  purpose: "Finalit\xE0",
+  country: "Sede",
+  transfer: "Trasferimento dei dati",
+  cookieName: "Cookie",
+  cookieDuration: "Durata",
+  providerPolicy: "Informativa del fornitore",
+  credit: "Banner gratuito di SitoANorma",
+  saved: "Scelte sui cookie salvate.",
+  selfName: "Scelte sui cookie (questo sito)",
+  selfPurpose: "Ricorda le tue scelte sui cookie, nel cookie legal_consent e nella memoria locale del browser.",
+  months: "{n} mesi",
+  newWindow: "(si apre in una nuova finestra)",
+  placeholder: "Questo contenuto di {service} \xE8 bloccato: usa cookie della categoria \xAB{category}\xBB, che non hai accettato.",
+  placeholderLabel: "Contenuto bloccato: {service}",
+  placeholderAccept: "Accetta \xAB{category}\xBB e mostra il contenuto",
+  and: "e",
+  categories: {
+    necessary: {
+      label: "Necessari",
+      description: "Servono al funzionamento del sito e a ricordare le tue scelte sui cookie. Non richiedono consenso."
+    },
+    preferences: {
+      label: "Funzionalit\xE0",
+      description: "Ricordano preferenze e attivano funzioni aggiuntive, come mappe o chat di terze parti."
+    },
+    analytics: {
+      label: "Statistiche",
+      description: "Misurano in forma aggregata come viene usato il sito, con strumenti di terze parti."
+    },
+    marketing: {
+      label: "Marketing",
+      description: "Profilano le visite per mostrare pubblicit\xE0 o contenuti di terze parti, come video incorporati e pixel pubblicitari."
+    }
+  },
+  purposes: {
+    necessary: "",
+    preferences: "funzionalit\xE0 aggiuntive",
+    analytics: "statistiche",
+    marketing: "marketing (video incorporati, pixel pubblicitari)"
+  }
+};
+
+// src/i18n/en.ts
+var en = {
+  title: "Cookies and third-party tools",
+  description: "We use technical cookies that the site needs to work and, only with your consent, third-party cookies and tools for {purposes}. You can accept all, reject all or choose by category; closing with the X means rejecting. You can change your mind at any time from \u201CCookie preferences\u201D. More information in the {cookiePolicy}.",
+  cookiePolicyLink: "cookie policy",
+  privacyLink: "Privacy notice",
+  accept: "Accept all",
+  reject: "Reject all",
+  settings: "Customise",
+  save: "Save choices",
+  close: "Close and reject all",
+  prefsTitle: "Cookie preferences",
+  prefsDescription: "Choose which categories to allow. Necessary cookies are always on because the site needs them. The other categories stay off until you turn them on. You can change your mind at any time.",
+  prefsClose: "Close preferences",
+  alwaysOn: "Always on",
+  reopen: "Cookie preferences",
+  services: "Services and cookies",
+  noServices: "No service declared in this category.",
+  provider: "Provider",
+  purpose: "Purpose",
+  country: "Based in",
+  transfer: "Data transfer",
+  cookieName: "Cookie",
+  cookieDuration: "Duration",
+  providerPolicy: "Provider privacy policy",
+  credit: "Free banner by SitoANorma",
+  saved: "Cookie choices saved.",
+  selfName: "Cookie choices (this site)",
+  selfPurpose: "Remembers your cookie choices, in the legal_consent cookie and in the browser local storage.",
+  months: "{n} months",
+  newWindow: "(opens in a new window)",
+  placeholder: "This {service} content is blocked: it uses \u201C{category}\u201D cookies, which you have not accepted.",
+  placeholderLabel: "Blocked content: {service}",
+  placeholderAccept: "Accept \u201C{category}\u201D and show the content",
+  and: "and",
+  categories: {
+    necessary: { label: "Necessary", description: "Needed for the site to work and to remember your cookie choices. No consent required." },
+    preferences: { label: "Functionality", description: "Remember preferences and enable extra features, such as third-party maps or chat." },
+    analytics: { label: "Statistics", description: "Measure in aggregate how the site is used, with third-party tools." },
+    marketing: { label: "Marketing", description: "Profile visits to show advertising or third-party content, such as embedded videos and ad pixels." }
+  },
+  purposes: { necessary: "", preferences: "extra features", analytics: "statistics", marketing: "marketing (embedded videos, ad pixels)" }
+};
+
+// src/i18n/index.ts
+var DICTIONARIES = { it, en };
+function pickLang(lang, docLang) {
+  const l = (lang || docLang || "it").toLowerCase().split("-")[0];
+  return DICTIONARIES[l] ? l : "it";
+}
+function getTexts(lang, overrides = {}) {
+  const base = DICTIONARIES[lang] ?? it;
+  const { categories, purposes, ...rest } = overrides ?? {};
+  const cats = { ...base.categories };
+  for (const k of Object.keys(categories ?? {})) cats[k] = { ...base.categories[k], ...categories[k] };
+  return { ...base, ...rest, categories: cats, purposes: { ...base.purposes, ...purposes } };
+}
+function format(s, vars) {
+  return s.replace(/\{(\w+)\}/g, (m, k) => k in vars ? vars[k] : m);
+}
+function joinList(items, and) {
+  if (items.length < 2) return items.join("");
+  return items.slice(0, -1).join(", ") + ` ${and} ` + items[items.length - 1];
+}
+
+// src/gcm.ts
+function signals(c) {
+  const g = (b) => b ? "granted" : "denied";
+  return {
+    ad_storage: g(c.marketing),
+    ad_user_data: g(c.marketing),
+    ad_personalization: g(c.marketing),
+    analytics_storage: g(c.analytics),
+    functionality_storage: g(c.preferences),
+    personalization_storage: g(c.preferences),
+    security_storage: "granted"
+  };
+}
+function gtag(w) {
+  if (typeof w.gtag === "function") return w.gtag;
+  w.dataLayer = w.dataLayer || [];
+  w.gtag = function() {
+    w.dataLayer.push(arguments);
+  };
+  return w.gtag;
+}
+function consentDefault(w, o) {
+  const g = gtag(w);
+  const denied = signals({ necessary: true, preferences: false, analytics: false, marketing: false });
+  g("consent", "default", { ...denied, wait_for_update: o.waitForUpdate ?? 500 });
+  if (o.adsDataRedaction !== false) g("set", "ads_data_redaction", true);
+  if (o.urlPassthrough) g("set", "url_passthrough", true);
+}
+function consentUpdate(w, c) {
+  gtag(w)("consent", "update", signals(c));
+}
+
+// src/blocker.ts
+var BLOCKED_SELECTOR = 'script[type="text/plain"][data-legal-category],iframe[data-legal-category],[data-legal-src][data-legal-category]:not(script):not(iframe):not(button):not(input)';
+var ACTIVE = "data-legal-activated";
+var categoriesOf = (el) => (el.getAttribute("data-legal-category") || "").split(/\s+/).filter(Boolean);
+function runScript(old) {
+  return new Promise((resolve) => {
+    if (!old.isConnected) return resolve();
+    const s = old.ownerDocument.createElement("script");
+    for (const a of Array.from(old.attributes)) {
+      if (a.name !== "type" && a.name !== "data-legal-src" && a.name !== "data-legal-type" && a.name !== ACTIVE) s.setAttribute(a.name, a.value);
+    }
+    const type = old.getAttribute("data-legal-type");
+    if (type) s.type = type;
+    if (old.nonce) s.nonce = old.nonce;
+    s.setAttribute(ACTIVE, "");
+    const src = old.getAttribute("data-legal-src") || old.getAttribute("src");
+    let wait = false;
+    if (src) {
+      wait = !old.hasAttribute("async");
+      s.async = !wait;
+      let done = false;
+      const fin = () => {
+        if (!done) {
+          done = true;
+          resolve();
+        }
+      };
+      s.addEventListener("load", fin);
+      s.addEventListener("error", fin);
+      setTimeout(fin, 5e3);
+      s.src = src;
+    } else {
+      s.text = old.text;
+    }
+    old.replaceWith(s);
+    if (!wait) resolve();
+  });
+}
+var Blocker = class {
+  constructor(doc, granted, placeholder) {
+    this.queue = Promise.resolve();
+    this.placeholders = /* @__PURE__ */ new Map();
+    this.observer = null;
+    this.doc = doc;
+    this.granted = granted;
+    this.placeholder = placeholder;
+  }
+  /** Attiva quello che ora è consentito e mette i segnaposto sugli iframe ancora bloccati. */
+  scan(root = this.doc) {
+    const list = [];
+    if (root instanceof Element && root.matches(BLOCKED_SELECTOR)) list.push(root);
+    list.push(...Array.from(root.querySelectorAll(BLOCKED_SELECTOR)));
+    for (const el of list) this.process(el);
+  }
+  /** Osserva gli elementi aggiunti dopo (pagine dinamiche). */
+  observe() {
+    if (this.observer || typeof MutationObserver === "undefined") return;
+    this.observer = new MutationObserver((records) => {
+      for (const r of records) for (const n2 of Array.from(r.addedNodes)) if (n2.nodeType === 1) this.scan(n2);
+    });
+    this.observer.observe(this.doc.documentElement, { childList: true, subtree: true });
+  }
+  process(el) {
+    const cats = categoriesOf(el);
+    const ok = cats.length > 0 && this.granted(cats);
+    if (el.tagName === "SCRIPT") {
+      if (ok && !el.hasAttribute(ACTIVE)) {
+        el.setAttribute(ACTIVE, "");
+        this.queue = this.queue.then(() => runScript(el));
+      }
+      return;
+    }
+    if (ok) {
+      if (!el.hasAttribute(ACTIVE)) this.activate(el);
+    } else if (el.hasAttribute(ACTIVE)) {
+      this.deactivate(el);
+    } else if (el.tagName === "IFRAME") {
+      this.block(el, cats);
+    }
+  }
+  block(el, cats) {
+    if (this.placeholders.has(el)) return;
+    if (el.getAttribute("src") && el.getAttribute("src") !== "about:blank") {
+      console.warn("[legal-consent] iframe con src e data-legal-category: il caricamento \xE8 gi\xE0 partito, usa data-legal-src.", el);
+    }
+    const ph = this.placeholder(el, cats);
+    el.hidden = true;
+    el.style.setProperty("display", "none", "important");
+    el.before(ph);
+    this.placeholders.set(el, ph);
+  }
+  activate(el) {
+    const src = el.getAttribute("data-legal-src");
+    const ph = this.placeholders.get(el);
+    const hadFocus = !!ph && ph.contains(this.doc.activeElement);
+    el.setAttribute(ACTIVE, "");
+    if (src) el.setAttribute("src", src);
+    if (ph) {
+      ph.remove();
+      this.placeholders.delete(el);
+      el.hidden = false;
+      el.style.removeProperty("display");
+      if (hadFocus) el.focus();
+    }
+  }
+  /** Revoca senza ricaricare la pagina: l'embed torna vuoto con il segnaposto (gli script già eseguiti non si possono fermare). */
+  deactivate(el) {
+    el.removeAttribute(ACTIVE);
+    if (el.tagName === "IFRAME") {
+      el.setAttribute("src", "about:blank");
+      this.block(el, categoriesOf(el));
+    } else if (el.hasAttribute("src")) {
+      el.removeAttribute("src");
+    }
+  }
+};
+
+// src/dom.ts
+function h(tag, attrs = {}, children = []) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v === null || v === void 0) continue;
+    el.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of children) if (c !== null && c !== void 0 && c !== false) el.append(c);
+  return el;
+}
+var SVG = "http://www.w3.org/2000/svg";
+function icon(d) {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "20");
+  svg.setAttribute("height", "20");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const p = document.createElementNS(SVG, "path");
+  p.setAttribute("d", d);
+  p.setAttribute("fill", "currentColor");
+  svg.append(p);
+  return svg;
+}
+var ICON_CLOSE = "M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1.4 1.4l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4z";
+var ICON_COOKIE = "M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5zm-3.5 7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-7 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z";
+var n = 0;
+var uid = (p) => `lc-${p}-${++n}`;
+var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,iframe,[tabindex]:not([tabindex="-1"])';
+function focusables(root) {
+  return Array.from(root.querySelectorAll(FOCUSABLE)).filter((e) => e.getClientRects().length > 0 && !e.closest("[hidden],[inert]"));
+}
+function isShown(el) {
+  return !!el && el.isConnected && el.getClientRects().length > 0;
+}
+
+// src/ui.ts
+var themed = (ctx, el) => {
+  if (ctx.theme !== "auto") el.setAttribute("data-lc-theme", ctx.theme);
+  return el;
+};
+var closeButton = (label, attrs) => h("button", { type: "button", class: "lc-x", "aria-label": label, title: label, ...attrs }, [icon(ICON_CLOSE)]);
+var btn = (action, label, alt = false, extra = {}) => h("button", { type: "button", class: alt ? "lc-btn lc-btn-alt" : "lc-btn lc-btn-main", "data-legal-action": action, ...extra }, [label]);
+function description(ctx, id) {
+  const { t } = ctx;
+  const purposes = joinList(ctx.categories.filter((c) => c !== "necessary").map((c) => t.purposes[c]).filter(Boolean), t.and);
+  const text = format(t.description, { purposes });
+  const parts = text.split("{cookiePolicy}");
+  const p = h("p", { id, class: "lc-desc" });
+  parts.forEach((part, i) => {
+    if (i > 0) {
+      p.append(ctx.cookiePolicyUrl ? h("a", { href: ctx.cookiePolicyUrl, "data-legal": "cookie-policy" }, [t.cookiePolicyLink]) : t.cookiePolicyLink);
+    }
+    p.append(part);
+  });
+  return p;
+}
+function renderBanner(ctx) {
+  const { t } = ctx;
+  const title = uid("title");
+  const desc = uid("desc");
+  return themed(
+    ctx,
+    h(
+      "div",
+      { class: "lc lc-banner", "data-legal": "cookie-banner", role: "dialog", "aria-modal": "false", "aria-labelledby": title, "aria-describedby": desc, tabindex: "-1", hidden: true },
+      [
+        h("h2", { id: title, class: "lc-title" }, [t.title]),
+        description(ctx, desc),
+        ctx.privacyPolicyUrl ? h("p", { class: "lc-links" }, [h("a", { href: ctx.privacyPolicyUrl, "data-legal": "privacy-policy" }, [t.privacyLink])]) : null,
+        // Garante 2021: «Rifiuta» con la stessa evidenza di «Accetta» (stessa classe, stessa dimensione, stesso livello).
+        // TODO(LEGAL-REVIEW): «Personalizza» ha uno stile secondario (contorno): le linee guida chiedono pari evidenza solo tra
+        // accettazione e rifiuto.
+        h("div", { class: "lc-actions" }, [btn("reject", t.reject), btn("accept", t.accept), btn("settings", t.settings, true, { "aria-haspopup": "dialog" })]),
+        // La X chiude senza consenso: equivale a «Rifiuta» (SPEC, azione close).
+        closeButton(t.close, { "data-legal-action": "close" })
+      ]
+    )
+  );
+}
+function serviceItem(ctx, s) {
+  var _a;
+  const { t } = ctx;
+  const rows = [
+    [t.provider, s.provider],
+    [t.purpose, s.purpose],
+    [t.country, s.country],
+    [t.transfer, s.transfer]
+  ];
+  const dl = h("dl", { class: "lc-dl" });
+  for (const [k, v] of rows) if (v) dl.append(h("dt", {}, [k]), h("dd", {}, [v]));
+  const cookies = ((_a = s.cookies) == null ? void 0 : _a.length) ? h("table", { class: "lc-table" }, [
+    h("caption", { class: "lc-sr" }, [`${t.cookieName}: ${s.name}`]),
+    h("thead", {}, [h("tr", {}, [h("th", { scope: "col" }, [t.cookieName]), h("th", { scope: "col" }, [t.cookieDuration])])]),
+    h("tbody", {}, s.cookies.map((c) => h("tr", {}, [h("td", {}, [h("code", {}, [c.name])]), h("td", {}, [c.duration])])))
+  ]) : null;
+  return h("li", { class: "lc-svc", "data-legal-service": s.id }, [
+    h("p", { class: "lc-svc-name" }, [s.name]),
+    dl.childNodes.length ? dl : null,
+    cookies,
+    s.policy ? h("p", {}, [h("a", { href: s.policy, rel: "noopener", target: "_blank" }, [t.providerPolicy, h("span", { class: "lc-sr" }, [` ${s.name} ${t.newWindow}`])])]) : null
+  ]);
+}
+function renderPrefs(ctx) {
+  const { t } = ctx;
+  const title = uid("ptitle");
+  const desc = uid("pdesc");
+  const services = byCategory(ctx.services);
+  const self = {
+    id: "legal-consent",
+    name: t.selfName,
+    category: "necessary",
+    purpose: t.selfPurpose,
+    cookies: [{ name: "legal_consent", duration: format(t.months, { n: String(ctx.maxAgeMonths) }) }]
+  };
+  const list = h("ul", { class: "lc-cats" });
+  for (const c of ctx.categories) {
+    const id = uid(`c-${c}`);
+    const d = uid(`d-${c}`);
+    const svcs = c === "necessary" ? [self, ...services.necessary] : services[c];
+    const necessary = c === "necessary";
+    list.append(
+      h("li", { class: "lc-cat" }, [
+        h("div", { class: "lc-cat-head" }, [
+          // Mai già spuntate, tranne "necessary" (spuntata e disabilitata): SPEC e Garante 2021.
+          h("input", { type: "checkbox", id, "data-legal-category": c, "aria-describedby": d, checked: necessary, disabled: necessary }),
+          h("label", { for: id, class: "lc-cat-label" }, [t.categories[c].label]),
+          necessary ? h("span", { class: "lc-badge" }, [t.alwaysOn]) : null
+        ]),
+        h("p", { id: d, class: "lc-cat-desc" }, [t.categories[c].description]),
+        h("details", { class: "lc-details" }, [
+          h("summary", {}, [`${t.services} (${svcs.length})`]),
+          svcs.length ? h("ul", { class: "lc-svcs" }, svcs.map((s) => serviceItem(ctx, s))) : h("p", {}, [t.noServices])
+        ])
+      ])
+    );
+  }
+  const descP = h("p", { id: desc }, [t.prefsDescription]);
+  if (ctx.cookiePolicyUrl) descP.append(" ", h("a", { href: ctx.cookiePolicyUrl, "data-legal": "cookie-policy" }, [t.cookiePolicyLink.charAt(0).toUpperCase() + t.cookiePolicyLink.slice(1)]));
+  return themed(
+    ctx,
+    h("dialog", { class: "lc lc-prefs", "data-legal": "cookie-preferences", "aria-labelledby": title, "aria-describedby": desc }, [
+      h("div", { class: "lc-p-head" }, [h("h2", { id: title, class: "lc-title", tabindex: "-1", "data-lc-focus": "" }, [t.prefsTitle]), closeButton(t.prefsClose, { "data-lc-dismiss": "" })]),
+      h("div", { class: "lc-p-body" }, [descP, list]),
+      h("div", { class: "lc-p-foot" }, [
+        h("div", { class: "lc-actions" }, [btn("reject", t.reject), btn("accept", t.accept), btn("save", t.save)]),
+        ctx.credit ? h("p", { class: "lc-credit" }, [h("a", { href: "https://sitoanorma.it" }, [t.credit])]) : null
+      ])
+    ])
+  );
+}
+function renderReopen(ctx, position) {
+  return themed(
+    ctx,
+    h("button", { type: "button", class: "lc lc-reopen", "data-legal-action": "reopen", "data-lc-pos": position, "aria-haspopup": "dialog", hidden: true }, [
+      icon(ICON_COOKIE),
+      h("span", {}, [ctx.t.reopen])
+    ])
+  );
+}
+function renderStatus() {
+  return h("div", { class: "lc lc-sr", role: "status", "aria-live": "polite" });
+}
+function renderPlaceholder(ctx, iframe, cats, serviceName) {
+  const { t } = ctx;
+  const known = cats.filter((c) => c in t.categories);
+  const category = joinList(known.map((c) => t.categories[c].label), t.and) || cats.join(", ");
+  const ph = themed(
+    ctx,
+    h("div", { class: "lc lc-ph", role: "group", "aria-label": format(t.placeholderLabel, { service: serviceName }), "data-legal-placeholder": iframe.getAttribute("data-legal-service") || "" }, [
+      h("p", {}, [format(t.placeholder, { service: serviceName, category })]),
+      h("div", { class: "lc-actions" }, [
+        btn("accept", format(t.placeholderAccept, { category }), false, { "data-legal-category": cats.join(" ") }),
+        btn("settings", t.reopen, true, { "aria-haspopup": "dialog" })
+      ])
+    ])
+  );
+  const w = iframe.getAttribute("width");
+  const hgt = iframe.getAttribute("height");
+  if (w) ph.style.width = /^\d+$/.test(w) ? `${w}px` : w;
+  if (w && hgt && /^\d+$/.test(w) && /^\d+$/.test(hgt)) ph.style.aspectRatio = `${w} / ${hgt}`;
+  else if (hgt) ph.style.minHeight = /^\d+$/.test(hgt) ? `${hgt}px` : hgt;
+  return ph;
+}
+
+// src/styles.css
+var styles_default = ':where(.lc){--lc-bg: #ffffff;--lc-fg: #1b1b1f;--lc-muted: #45464d;--lc-border: #80838c;--lc-surface: #f2f3f5;--lc-accent: #1d4ed8;--lc-accent-hover: #1e3a9e;--lc-accent-fg: #ffffff;--lc-link: #1d4ed8;--lc-focus: #1d4ed8;--lc-overlay: rgba(15, 17, 21, .6);--lc-radius: .75rem;--lc-btn-radius: .5rem;--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .25);--lc-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;--lc-z: 2147483000}:where(.lc[data-lc-theme=dark]){--lc-bg: #1c1e23;--lc-fg: #f1f2f4;--lc-muted: #c5c8cf;--lc-border: #8a8f99;--lc-surface: #272a31;--lc-accent: #9bbcff;--lc-accent-hover: #c0d4ff;--lc-accent-fg: #0b1530;--lc-link: #a9c4ff;--lc-focus: #a9c4ff;--lc-overlay: rgba(0, 0, 0, .72);--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .6)}@media(prefers-color-scheme:dark){:where(.lc:not([data-lc-theme=light])){--lc-bg: #1c1e23;--lc-fg: #f1f2f4;--lc-muted: #c5c8cf;--lc-border: #8a8f99;--lc-surface: #272a31;--lc-accent: #9bbcff;--lc-accent-hover: #c0d4ff;--lc-accent-fg: #0b1530;--lc-link: #a9c4ff;--lc-focus: #a9c4ff;--lc-overlay: rgba(0, 0, 0, .72);--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .6)}}.lc,.lc *,.lc *:before,.lc *:after{box-sizing:border-box}.lc{font-family:var(--lc-font);font-size:max(1rem,16px);font-weight:400;line-height:1.5;color:var(--lc-fg);text-align:left;letter-spacing:normal;text-transform:none;word-break:normal;overflow-wrap:anywhere}.lc[hidden],.lc [hidden]{display:none!important}.lc h2{font-size:1.125em;font-weight:700;line-height:1.3;margin:0 0 .5em;color:inherit}.lc p{margin:0 0 .75em}.lc a{color:var(--lc-link);text-decoration:underline;text-underline-offset:.15em}.lc a:hover{text-decoration-thickness:2px}.lc button{font:inherit;margin:0}.lc :focus-visible,.lc:focus-visible{outline:3px solid var(--lc-focus);outline-offset:2px}.lc [tabindex="-1"]:focus,.lc[tabindex="-1"]:focus{outline:none}.lc-sr{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}.lc-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}.lc-btn{flex:1 1 10rem;min-height:2.75rem;padding:.5rem 1rem;border:2px solid var(--lc-accent);border-radius:var(--lc-btn-radius);font-weight:600;line-height:1.25;text-align:center;cursor:pointer}.lc-btn-main{background:var(--lc-accent);color:var(--lc-accent-fg)}.lc-btn-main:hover{background:var(--lc-accent-hover);border-color:var(--lc-accent-hover)}.lc-btn-alt{background:transparent;color:var(--lc-fg);border-color:var(--lc-fg)}.lc-btn-alt:hover{background:var(--lc-surface)}.lc-x{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;padding:0;border:0;border-radius:var(--lc-btn-radius);background:transparent;color:var(--lc-fg);cursor:pointer}.lc-x:hover{background:var(--lc-surface)}.lc-banner{position:fixed;z-index:var(--lc-z);left:1rem;right:1rem;bottom:1rem;max-width:60rem;margin:0 auto;max-height:calc(100vh - 2rem);overflow:auto;padding:1.25rem;background:var(--lc-bg);border:1px solid var(--lc-border);border-radius:var(--lc-radius);box-shadow:var(--lc-shadow)}@supports (max-height: 100dvh){.lc-banner{max-height:calc(100dvh - 2rem)}}.lc-banner .lc-title{padding-right:2.75rem}.lc-banner .lc-x{position:absolute;top:.5rem;right:.5rem}.lc-desc,.lc-cat-desc{color:var(--lc-muted)}.lc-links{margin:0}.lc-prefs{width:min(42rem,calc(100% - 1rem));max-width:none;max-height:calc(100% - 1rem);margin:auto;padding:0;overflow:auto;background:var(--lc-bg);border:1px solid var(--lc-border);border-radius:var(--lc-radius);box-shadow:var(--lc-shadow)}.lc-prefs::backdrop{background:#0f111599;background:var(--lc-overlay, rgba(15, 17, 21, .6))}.lc-p-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem .75rem .75rem 1.25rem;border-bottom:1px solid var(--lc-border)}.lc-p-head .lc-title{margin:0}.lc-p-body{padding:1rem 1.25rem}.lc-p-foot{padding:0 1.25rem 1rem;border-top:1px solid var(--lc-border)}@media(min-height:34rem){.lc-prefs[open]{display:flex;flex-direction:column;overflow:hidden}.lc-p-body{flex:1 1 auto;overflow:auto}}.lc-cats,.lc-svcs{list-style:none;margin:0;padding:0}.lc-cat{padding:.875rem 0;border-top:1px solid var(--lc-border)}.lc-cat:first-child{border-top:0}.lc-cat-head{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}.lc-cat-head input{flex:none;width:1.5rem;height:1.5rem;margin:0;accent-color:var(--lc-accent);cursor:pointer}.lc-cat-head input:disabled{cursor:not-allowed}.lc-cat-label{flex:1 1 auto;font-weight:600;cursor:pointer}.lc-badge{font-size:.875em;color:var(--lc-muted)}.lc-cat-desc{margin:.375rem 0 .375rem 2.25rem}.lc-details{margin-left:2.25rem}.lc-details summary{cursor:pointer;color:var(--lc-link);text-decoration:underline;text-underline-offset:.15em;padding:.25rem 0}.lc-svc{margin-top:.75rem;padding:.75rem;background:var(--lc-surface);border-radius:var(--lc-btn-radius)}.lc-svc-name{font-weight:600;margin-bottom:.25em}.lc-dl{margin:0 0 .5em}.lc-dl dt{font-weight:600;font-size:.875em}.lc-dl dd{margin:0 0 .25em}.lc-table{width:100%;border-collapse:collapse;margin:0 0 .5em;font-size:.875em}.lc-table th,.lc-table td{text-align:left;padding:.25em .5em .25em 0;border-bottom:1px solid var(--lc-border);vertical-align:top}.lc-table code{font-family:ui-monospace,Consolas,monospace;font-size:1em}.lc-credit{margin:.75rem 0 0;font-size:.875em;text-align:center}.lc-reopen{position:fixed;z-index:calc(var(--lc-z) - 1);bottom:1rem;left:1rem;display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;padding:.5rem .875rem;background:var(--lc-bg);color:var(--lc-fg);border:1px solid var(--lc-border);border-radius:999px;box-shadow:var(--lc-shadow);font-size:.875rem;font-weight:600;line-height:1.2;cursor:pointer}.lc-reopen[data-lc-pos=bottom-right]{left:auto;right:1rem}.lc-reopen svg{flex:none}.lc-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;max-width:100%;min-height:10rem;padding:1.25rem;margin:0 0 1rem;text-align:center;background:var(--lc-surface);border:1px dashed var(--lc-border);border-radius:var(--lc-radius)}.lc-ph p{margin:0;max-width:36rem}.lc-ph .lc-actions{justify-content:center;margin-top:.75rem}.lc-ph .lc-btn{flex:0 1 auto}@media(max-width:30rem){.lc-banner{left:.5rem;right:.5rem;bottom:.5rem;padding:1rem;max-height:calc(100vh - 1rem)}.lc-btn{flex-basis:100%}.lc-cat-desc,.lc-details{margin-left:0}.lc-p-head{padding-left:1rem}.lc-p-body{padding:.75rem 1rem}.lc-p-foot{padding:0 1rem .75rem}}@media(prefers-reduced-motion:no-preference){.lc-banner:not([hidden]){animation:lc-in .2s ease-out}.lc-btn,.lc-x,.lc-reopen{transition:background-color .15s,border-color .15s}}@keyframes lc-in{0%{opacity:0;transform:translateY(.75rem)}}@media(forced-colors:active){.lc-btn,.lc-reopen,.lc-banner,.lc-prefs{border:2px solid ButtonText}}@media print{.lc-banner,.lc-reopen{display:none!important}}';
+
+// src/consent.ts
+var VERSION = "0.1.0";
+var NONE = {};
+function init(config = {}, scriptNonce) {
+  var _a;
+  const w = window;
+  const doc = document;
+  if (w.legalConsent && w.legalConsent.__lc) return w.legalConsent;
+  const lang = pickLang(config.lang, doc.documentElement.lang);
+  const t = getTexts(lang, config.texts);
+  const maxAgeMonths = config.maxAgeMonths && config.maxAgeMonths > 0 ? config.maxAgeMonths : 6;
+  const reloadOnRevoke = config.reloadOnRevoke !== false;
+  const gcm = config.googleConsentMode ? config.googleConsentMode === true ? {} : config.googleConsentMode : null;
+  const pageDeclaration = () => {
+    var _a2;
+    return parseDeclaration((_a2 = doc.querySelector(DECLARATION_SELECTOR)) == null ? void 0 : _a2.textContent);
+  };
+  let policy = config.policyVersion ?? ((_a = pageDeclaration()) == null ? void 0 : _a.updated) ?? "";
+  const readStored = () => {
+    let ls = null;
+    try {
+      ls = w.localStorage.getItem(STORAGE_KEY);
+    } catch {
+    }
+    return newest(parseState(ls), parseState(readCookie(doc.cookie, COOKIE_NAME)));
+  };
+  const valid = (s) => s && isStillValid(s, { policy, maxAgeMonths }) ? s : null;
+  let state = valid(readStored());
+  if (gcm) {
+    consentDefault(w, gcm);
+    if (state) consentUpdate(w, state.categories);
+  }
+  let banner = null;
+  let prefs = null;
+  let reopen = null;
+  let status = null;
+  let services = [];
+  let ui = null;
+  let blocker = null;
+  let opener = null;
+  let bannerOpener = null;
+  let prefsOpen = false;
+  let resize = null;
+  const scrollPadding = doc.documentElement.style.scrollPaddingBottom;
+  const granted = (cats) => !!state && cats.every((c) => isCategory(c) && state.categories[c]);
+  const persist = (s) => {
+    const domain = config.cookieDomain;
+    try {
+      if (s) w.localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+      else w.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+    }
+    doc.cookie = s ? cookieString(s, { secure: location.protocol === "https:", domain, maxAgeMonths }) : expiredCookieString(COOKIE_NAME, domain);
+  };
+  const clearCookies = (cats) => {
+    const patterns = services.filter((s) => cats.includes(s.category)).flatMap((s) => (s.cookies ?? []).map((c) => c.name));
+    if (!patterns.length) return;
+    for (const name of matchCookieNames(doc.cookie, patterns)) for (const d of cookieDomains(location.hostname)) doc.cookie = expiredCookieString(name, d);
+  };
+  const shownCategories = () => {
+    if (config.categories) return CATEGORIES.filter((c) => c === "necessary" || config.categories.includes(c));
+    const used = new Set(services.map((s) => s.category));
+    doc.querySelectorAll(BLOCKED_SELECTOR).forEach((el) => categoriesOf(el).forEach((c) => used.add(c)));
+    const cats = CATEGORIES.filter((c) => c !== "necessary" && used.has(c));
+    return ["necessary", ...cats.length ? cats : CATEGORIES.filter((c) => c !== "necessary")];
+  };
+  const allOf = (v) => {
+    const o = {};
+    for (const c of ui ? ui.categories : CATEGORIES) o[c] = v;
+    return o;
+  };
+  const setPadding = () => {
+    if (banner && isShown(banner)) doc.documentElement.style.scrollPaddingBottom = `${banner.getBoundingClientRect().height + 16}px`;
+  };
+  const showBanner = () => {
+    if (!banner) return;
+    banner.hidden = false;
+    if (reopen) reopen.hidden = true;
+    if (typeof ResizeObserver !== "undefined" && !resize) {
+      resize = new ResizeObserver(setPadding);
+      resize.observe(banner);
+    }
+    setPadding();
+    if (config.autoFocus !== false && !banner.contains(doc.activeElement)) {
+      bannerOpener = doc.activeElement;
+      if (!banner.hasAttribute("tabindex")) banner.setAttribute("tabindex", "-1");
+      banner.focus({ preventScroll: true });
+    }
+  };
+  const hideBanner = () => {
+    if (banner) banner.hidden = true;
+    resize == null ? void 0 : resize.disconnect();
+    resize = null;
+    doc.documentElement.style.scrollPaddingBottom = scrollPadding;
+  };
+  const boxes = () => {
+    const root = prefs ?? banner;
+    return root ? Array.from(root.querySelectorAll('input[type="checkbox"][data-legal-category]')) : [];
+  };
+  const syncBoxes = () => {
+    for (const b of boxes()) {
+      const c = b.getAttribute("data-legal-category");
+      if (c === "necessary") {
+        b.checked = true;
+        b.disabled = true;
+      } else b.checked = !!state && isCategory(c) && state.categories[c];
+    }
+  };
+  const trap = (e) => {
+    if (!prefsOpen || !prefs) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closePrefs();
+    } else if (e.key === "Tab" && !(prefs instanceof HTMLDialogElement)) {
+      const f = focusables(prefs);
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && (doc.activeElement === first || !prefs.contains(doc.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && doc.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  const openPrefs = (from) => {
+    if (!prefs) {
+      showBanner();
+      return;
+    }
+    syncBoxes();
+    if (!prefsOpen) opener = from instanceof HTMLElement ? from : doc.activeElement;
+    prefsOpen = true;
+    if (prefs instanceof HTMLDialogElement) {
+      if (!prefs.open) prefs.showModal();
+    } else prefs.hidden = false;
+    const target = prefs.querySelector("[data-lc-focus]") ?? focusables(prefs)[0];
+    target == null ? void 0 : target.focus();
+  };
+  const afterPrefsClosed = (restoreFocus) => {
+    if (!prefsOpen) return;
+    prefsOpen = false;
+    if (!(prefs instanceof HTMLDialogElement) && prefs) prefs.hidden = true;
+    if (!restoreFocus) return;
+    if (isShown(opener)) opener.focus();
+    else if (banner && isShown(banner)) banner.focus();
+    opener = null;
+  };
+  const closePrefs = (restoreFocus = true) => {
+    if (!prefs) return;
+    if (!prefsOpen) {
+      if (prefs instanceof HTMLDialogElement && prefs.open) prefs.close();
+      return;
+    }
+    if (prefs instanceof HTMLDialogElement) {
+      afterPrefsClosed(restoreFocus);
+      if (prefs.open) prefs.close();
+    } else afterPrefsClosed(restoreFocus);
+  };
+  const choose = (cats, keepFocus = false) => {
+    var _a2;
+    const prev = state;
+    const next = createState(cats, policy);
+    state = next;
+    persist(next);
+    const lost = revoked(prev == null ? void 0 : prev.categories, next.categories);
+    clearCookies(CATEGORIES.filter((c) => !next.categories[c]));
+    const restore = keepFocus ? null : opener ?? bannerOpener;
+    closePrefs(false);
+    hideBanner();
+    if (reopen) reopen.hidden = false;
+    if (gcm) consentUpdate(w, next.categories);
+    blocker == null ? void 0 : blocker.scan();
+    if (status) {
+      status.textContent = "";
+      setTimeout(() => status && (status.textContent = t.saved), 50);
+    }
+    doc.dispatchEvent(new CustomEvent("legal:consent", { detail: next }));
+    try {
+      (_a2 = config.onConsent) == null ? void 0 : _a2.call(config, next);
+    } catch (e) {
+      console.error(e);
+    }
+    if (restore instanceof HTMLElement && restore !== doc.body && isShown(restore)) restore.focus();
+    opener = null;
+    bannerOpener = null;
+    if (lost.length && reloadOnRevoke) setTimeout(() => location.reload(), 0);
+    return next;
+  };
+  const onClick = (e) => {
+    var _a2, _b;
+    const el = (_b = (_a2 = e.target) == null ? void 0 : _a2.closest) == null ? void 0 : _b.call(_a2, "[data-legal-action],[data-lc-dismiss]");
+    if (!el) return;
+    if (el.hasAttribute("data-lc-dismiss")) {
+      e.preventDefault();
+      closePrefs();
+      return;
+    }
+    const action = el.getAttribute("data-legal-action");
+    if (!action) return;
+    e.preventDefault();
+    switch (action) {
+      case "accept": {
+        const only = categoriesOf(el).filter(isCategory);
+        if (only.length) {
+          const cur = state ? { ...state.categories } : {};
+          for (const c of only) cur[c] = true;
+          choose(cur, !!el.closest(".lc-ph"));
+        } else choose(allOf(true));
+        break;
+      }
+      case "reject":
+      case "close":
+        choose(NONE);
+        break;
+      case "save": {
+        const cur = {};
+        for (const b of boxes()) {
+          const c = b.getAttribute("data-legal-category");
+          if (isCategory(c)) cur[c] = b.checked;
+        }
+        choose(cur);
+        break;
+      }
+      case "settings":
+      case "reopen":
+        openPrefs(el);
+        break;
+    }
+  };
+  const setup = () => {
+    const existing = pageDeclaration();
+    services = config.services ? buildDeclaration(config.services).services : (existing == null ? void 0 : existing.services) ?? [];
+    if (config.services && !existing) {
+      const updated = config.policyVersion;
+      doc.head.append(h("script", { type: "application/json", "data-legal": "cookie-declaration" }, [declarationJson(buildDeclaration(config.services, updated))]));
+    }
+    if (!config.policyVersion && (existing == null ? void 0 : existing.updated) && existing.updated !== policy) {
+      policy = existing.updated;
+      state = valid(readStored());
+    }
+    if (!policy) console.warn("[legal-consent] manca policyVersion: senza versione la scelta non viene richiesta quando cambia la cookie policy.");
+    if (!config.cookiePolicyUrl && config.render !== "never") console.warn("[legal-consent] manca cookiePolicyUrl: il primo livello deve avere il link alla cookie policy.");
+    if (!doc.querySelector('meta[name="legal-standard"]')) doc.head.append(h("meta", { name: "legal-standard", content: STANDARD_VERSION }));
+    ui = {
+      t,
+      categories: shownCategories(),
+      services,
+      cookiePolicyUrl: config.cookiePolicyUrl,
+      privacyPolicyUrl: config.privacyPolicyUrl,
+      credit: config.credit !== false,
+      theme: config.theme ?? "auto",
+      maxAgeMonths
+    };
+    if (config.injectCss !== false && !doc.querySelector("style[data-legal-consent]")) {
+      const style = h("style", { "data-legal-consent": "" }, [styles_default]);
+      const nonce = config.nonce ?? scriptNonce;
+      if (nonce) style.nonce = nonce;
+      doc.head.append(style);
+    }
+    banner = doc.querySelector('[data-legal="cookie-banner"]');
+    prefs = doc.querySelector('[data-legal="cookie-preferences"]');
+    const draw = config.render !== "never";
+    if (!banner && draw) {
+      banner = renderBanner(ui);
+      doc.body.prepend(banner);
+    }
+    if (!prefs && draw) {
+      prefs = renderPrefs(ui);
+      doc.body.append(prefs);
+    }
+    if (prefs instanceof HTMLDialogElement) prefs.addEventListener("close", () => !prefs.open && afterPrefsClosed(true));
+    if (config.reopenButton !== false && draw) {
+      reopen = renderReopen(ui, config.reopenButton ?? "bottom-left");
+      doc.body.prepend(reopen);
+    }
+    status = renderStatus();
+    doc.body.append(status);
+    doc.addEventListener("click", onClick);
+    doc.addEventListener("keydown", trap);
+    const name = (el) => {
+      var _a2;
+      const id = el.getAttribute("data-legal-service");
+      return ((_a2 = services.find((s) => s.id === id)) == null ? void 0 : _a2.name) ?? (id ? id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) : el.getAttribute("title") || "terze parti");
+    };
+    blocker = new Blocker(doc, granted, (iframe, cats) => {
+      if (!iframe.title) iframe.title = name(iframe);
+      return renderPlaceholder(ui, iframe, cats, name(iframe));
+    });
+    blocker.scan();
+    blocker.observe();
+    if (state) {
+      hideBanner();
+      if (reopen) reopen.hidden = false;
+    } else showBanner();
+  };
+  const api = {
+    __lc: true,
+    version: VERSION,
+    get: () => state ? { ...state, categories: { ...state.categories } } : null,
+    set: (cats) => choose({ ...state ? state.categories : {}, ...normalizePartial(cats) }),
+    reset: () => {
+      const prev = state;
+      state = null;
+      persist(null);
+      if (prev) clearCookies(CATEGORIES.filter((c) => c !== "necessary"));
+      if (prev && revoked(prev.categories, normalizeCategories({})).length && reloadOnRevoke) {
+        location.reload();
+        return;
+      }
+      if (gcm) consentUpdate(w, normalizeCategories({}));
+      blocker == null ? void 0 : blocker.scan();
+      showBanner();
+    },
+    open: () => openPrefs(doc.activeElement),
+    has: (c) => !!state && !!state.categories[c]
+  };
+  w.legalConsent = api;
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", setup, { once: true });
+  else setup();
+  return api;
+}
+function normalizePartial(c) {
+  const o = {};
+  for (const k of CATEGORIES) if (c && typeof c[k] === "boolean") o[k] = c[k];
+  return o;
+}
+export {
+  DICTIONARIES,
+  VERSION,
+  buildDeclaration,
+  init,
+  parseDeclaration
+};

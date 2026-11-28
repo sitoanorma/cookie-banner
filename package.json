@@ -1,0 +1,35 @@
+{
+  "name": "@sitoanorma/legal-consent",
+  "version": "0.1.0",
+  "description": "Banner dei cookie open source, senza dipendenze e senza richieste esterne: implementazione di riferimento dello standard data-legal.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/legal-consent.esm.js",
+  "module": "./dist/legal-consent.esm.js",
+  "types": "./dist/types/esm.d.ts",
+  "exports": {
+    ".": { "types": "./dist/types/esm.d.ts", "import": "./dist/legal-consent.esm.js" },
+    "./min": "./dist/legal-consent.min.js",
+    "./css": "./dist/legal-consent.css"
+  },
+  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md"],
+  "sideEffects": false,
+  "keywords": ["cookie", "consent", "gdpr", "garante", "banner", "cookie-banner", "consent-mode", "data-legal"],
+  "homepage": "https://sitoanorma.it",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:unit": "node --test test/unit/",
+    "test:browser": "node --test --test-concurrency=1 test/browser/",
+    "test": "npm run typecheck && npm run build && npm run test:unit && npm run test:browser",
+    "demo": "node demo/server.mjs",
+    "size": "node scripts/size.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.13.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.63.0",
+    "typescript": "6.0.3"
+  },
+  "engines": { "node": ">=22.18" }
+}

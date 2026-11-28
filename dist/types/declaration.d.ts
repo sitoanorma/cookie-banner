@@ -1,0 +1,10 @@
+/** Dichiarazione dei servizi: <script type="application/json" data-legal="cookie-declaration">. */
+import type { Category, Declaration, Service } from './types.ts';
+export declare const DECLARATION_SELECTOR = "script[type=\"application/json\"][data-legal=\"cookie-declaration\"]";
+/** Tiene solo i campi dello standard e scarta le voci senza id, nome o categoria valida. */
+export declare function cleanServices(input: unknown): Service[];
+export declare function buildDeclaration(services: Service[], updated?: string): Declaration;
+export declare function parseDeclaration(json: string | null | undefined): Declaration | null;
+export declare function byCategory(services: Service[]): Record<Category, Service[]>;
+/** Il JSON da mettere nello <script> (con "<" protetto, così non chiude lo script). */
+export declare function declarationJson(d: Declaration): string;

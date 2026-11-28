@@ -1,0 +1,16 @@
+body { font: 1rem/1.6 system-ui, sans-serif; margin: 0; color: #1b1b1f; background: #fff; }
+header.site, footer.site, main { max-width: 48rem; margin: 0 auto; padding: 1rem; }
+header.site { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.logo { font-weight: 700; margin: 0; }
+nav a { margin-right: 1rem; }
+footer.site { border-top: 1px solid #ccc; padding-bottom: 6rem; }
+iframe { display: block; max-width: 100%; border: 0; }
+a { color: #1d4ed8; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 1rem; top: 1rem; background: #fff; padding: .5rem; }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: #1d4ed8; text-decoration: underline; cursor: pointer; }
+:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.my-banner { position: fixed; bottom: 0; left: 0; right: 0; background: #fff8e6; border-top: 2px solid #333; padding: 1rem; z-index: 10; }
+.my-prefs { position: fixed; top: 10%; left: 50%; transform: translateX(-50%); background: #fff; border: 2px solid #333; padding: 1rem; z-index: 11; width: min(30rem, 90%); }
+.my-banner button, .my-prefs button { font: inherit; padding: .5rem 1rem; margin-right: .5rem; }
+@media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } a, .linklike { color: #9bbcff; } }

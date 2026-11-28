@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo: ESM build, English, dark theme</title>
+  <link rel="stylesheet" href="demo.css">
+  <script type="module">
+    import { init } from '/dist/legal-consent.esm.js';
+    init({
+      policyVersion: '2026-11-01',
+      cookiePolicyUrl: '/demo/cookie-policy.html',
+      theme: 'dark',
+      reopenButton: 'bottom-right',
+      credit: false,
+      categories: ['analytics'],
+      googleConsentMode: { waitForUpdate: 1000, urlPassthrough: true }
+    });
+  </script>
+  <script type="text/plain" data-legal-category="analytics" data-legal-service="google-analytics"
+          data-legal-src="https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"></script>
+</head>
+<body>
+  <main id="main"><h1>ESM build in English</h1><p>Same banner, English dictionary, dark theme, no credit.</p></main>
+</body>
+</html>

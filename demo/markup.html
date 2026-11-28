@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="legal-standard" content="0.1">
+  <title>Demo: banner scritto nella pagina</title>
+  <link rel="stylesheet" href="demo.css">
+  <!-- Dichiarazione dei servizi scritta dal sito: il banner la legge (versione della policy = "updated"). -->
+  <script type="application/json" data-legal="cookie-declaration">
+  { "v": "0.1", "updated": "2026-11-01",
+    "services": [
+      { "id": "google-analytics", "name": "Google Analytics 4", "category": "analytics", "provider": "Google Ireland Ltd",
+        "country": "IE", "transfer": "US (Data Privacy Framework)",
+        "cookies": [{ "name": "_ga", "duration": "2 anni" }, { "name": "_ga_*", "duration": "2 anni" }],
+        "policy": "https://policies.google.com/privacy" },
+      { "id": "youtube", "name": "YouTube", "category": "marketing", "provider": "Google Ireland Ltd", "country": "IE",
+        "cookies": [{ "name": "VISITOR_INFO1_LIVE", "duration": "6 mesi" }], "policy": "https://policies.google.com/privacy" } ] }
+  </script>
+  <!-- Configurazione in JSON: niente da disegnare, il banner usa il markup qui sotto. -->
+  <script type="application/json" id="legal-consent-config">{ "render": "never" }</script>
+  <script src="/dist/legal-consent.min.js"></script>
+  <script type="text/plain" data-legal-category="analytics" data-legal-service="google-analytics"
+          data-legal-src="https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"></script>
+</head>
+<body>
+  <!-- Banner del sito, marcato con lo standard. Nascosto finché il banner non decide di mostrarlo. -->
+  <div data-legal="cookie-banner" class="my-banner" role="dialog" aria-modal="false" aria-labelledby="mb-title" hidden>
+    <h2 id="mb-title">Cookie</h2>
+    <p>Usiamo cookie tecnici e, con il tuo consenso, statistiche e video di terze parti.
+      <a href="/demo/cookie-policy.html" data-legal="cookie-policy">Cookie policy</a></p>
+    <button type="button" data-legal-action="reject">Rifiuta</button>
+    <button type="button" data-legal-action="accept">Accetta</button>
+    <button type="button" data-legal-action="settings">Scegli</button>
+  </div>
+  <div data-legal="cookie-preferences" class="my-prefs" role="dialog" aria-modal="true" aria-labelledby="mp-title" hidden>
+    <h2 id="mp-title">Le tue scelte</h2>
+    <p><label><input type="checkbox" data-legal-category="necessary" checked disabled> Necessari</label></p>
+    <p><label><input type="checkbox" data-legal-category="analytics"> Statistiche</label></p>
+    <p><label><input type="checkbox" data-legal-category="marketing"> Video e marketing</label></p>
+    <button type="button" data-legal-action="save">Salva</button>
+    <button type="button" data-legal-action="reject">Rifiuta tutto</button>
+  </div>
+
+  <main id="main">
+    <h1>Demo con markup già nella pagina</h1>
+    <p>Il banner non disegna niente: collega i comandi <code>data-legal-action</code> al markup del sito.</p>
+    <iframe data-legal-category="marketing" data-legal-service="youtube" width="560" height="315"
+            data-legal-src="https://www.youtube.com/embed/aqz-KE-bpKQ" title="Video su YouTube"></iframe>
+  </main>
+  <footer class="site">
+    <p><a href="/demo/cookie-policy.html" data-legal="cookie-policy">Cookie policy</a> ·
+      <button type="button" class="linklike" data-legal-action="reopen">Preferenze cookie</button></p>
+  </footer>
+</body>
+</html>
