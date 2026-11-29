@@ -100,6 +100,25 @@ Consent Mode.
 | `reloadOnRevoke` | `true` | Ricarica la pagina quando revochi una categoria già concessa. |
 | `autoFocus` | `true` | Porta il focus sul banner quando compare. |
 | `onConsent` | | Funzione chiamata a ogni scelta, con lo stato. |
+| `brand` | `'none'` (`'sitoanorma'` nella build brandizzata) | `'sitoanorma'`: tema, logo e credito SitoANorma; `'none'`: aspetto neutro. |
+| `record` | `'none'` | Dove salvare la prova del consenso: `'none'`, l'URL di un endpoint del tuo server oppure una funzione. Vedi [Registro dei consensi](#registro-dei-consensi). |
+
+### Versione SitoANorma
+
+`dist/legal-consent.sitoanorma.min.js` è la stessa libreria con `brand: 'sitoanorma'` già impostato: blu `#1A56DB`,
+testo `#0B1F4D`, superfici `#F2F6FE`, tema scuro, logo SitoANorma nell'intestazione del banner e delle preferenze e sul
+pulsante di riapertura (in basso a destra), credito «Banner di SitoANorma» con link a
+`https://sitoanorma.it/?utm_source=banner&utm_medium=credit`. Il font è IBM Plex Sans **se già presente** (installato o
+caricato dal sito); altrimenti quelli di sistema: la libreria non scarica font.
+
+```html
+<script src="legal-consent.sitoanorma.min.js"></script>
+```
+
+Il credito è attivo di default nella versione gratuita. `credit: false` lo toglie tecnicamente, ma la rimozione del
+credito è pensata come funzione a pagamento della versione hosted di SitoANorma; la libreria non contiene licenze né
+controlli. `brand: 'none'` torna all'aspetto neutro. Il tema rispetta `forced-colors` e `prefers-reduced-motion` ed è
+verificato con axe-core (contrasto AA) in chiaro e in scuro.
 
 ### Colori e aspetto
 
@@ -113,6 +132,71 @@ Variabili disponibili: `--lc-bg`, `--lc-fg`, `--lc-muted`, `--lc-border`, `--lc-
 `--lc-accent-hover`, `--lc-accent-fg`, `--lc-link`, `--lc-focus`, `--lc-overlay`, `--lc-radius`, `--lc-btn-radius`,
 `--lc-shadow`, `--lc-font`, `--lc-z`. Se cambi i colori, il contrasto (4,5:1 per il testo, 3:1 per bordi e focus) è
 responsabilità tua. I font sono quelli di sistema: nessun font viene scaricato.
+
+## Registro dei consensi
+
+Il banner salva la scelta nel browser. Per conservare la **prova** del consenso dal lato del titolare usa `record`:
+
+- `'none'` (predefinito): nessun invio;
+- un URL (es. `'/consent-log'`): a ogni scelta parte un `POST` con corpo JSON, con `navigator.sendBeacon` e, se non
+  disponibile o rifiutato, `fetch` con `keepalive`. L'invio non blocca mai il banner e gli errori finiscono solo in
+  console. Un URL di un'altra origine richiede CORS (il corpo è `application/json`);
+- una funzione: riceve il record e ne fa ciò che vuoi (se lancia un errore, la scelta resta valida).
+
+Formato del record:
+
+```json
+{
+  "id": "7f8c1e9a-…",
+  "at": "2026-11-29T10:15:00.000Z",
+  "policy": "2026-11-01",
+  "v": "0.1",
+  "categories": { "necessary": true, "preferences": false, "analytics": true, "marketing": false },
+  "userAgent": "Mozilla/5.0 …",
+  "url": "https://www.esempio.it/pagina"
+}
+```
+
+`id` e `at` coincidono con quelli dello stato salvato nel browser (`legalConsent.get()`): così una scelta si ritrova nel
+registro. Il record non contiene l'indirizzo IP: se lo registri sul server, indicalo nell'informativa.
+
+Endpoint minimo in PHP (`consent-log.php`, un record JSON per riga):
+
+```php
+<?php
+$raw = file_get_contents('php://input', false, null, 0, 4096);
+$r = json_decode($raw, true);
+if (!is_array($r) || empty($r['id']) || empty($r['at']) || !is_array($r['categories'] ?? null)) { http_response_code(400); exit; }
+$r['received'] = gmdate('c');
+file_put_contents(__DIR__ . '/../consensi/consent-log.jsonl', json_encode($r, JSON_UNESCAPED_SLASHES) . "
+", FILE_APPEND | LOCK_EX);
+http_response_code(204);
+```
+
+Endpoint minimo in Node (senza dipendenze):
+
+```js
+import { createServer } from 'node:http';
+import { appendFile } from 'node:fs/promises';
+
+createServer(async (req, res) => {
+  if (req.method !== 'POST' || req.url !== '/consent-log') return res.writeHead(404).end();
+  let raw = '';
+  for await (const c of req) if ((raw += c).length > 4096) return res.writeHead(413).end();
+  try {
+    const r = JSON.parse(raw);
+    if (!r.id || !r.at || typeof r.categories !== 'object') throw new Error();
+    await appendFile('consent-log.jsonl', JSON.stringify({ ...r, received: new Date().toISOString() }) + '
+');
+    res.writeHead(204).end();
+  } catch {
+    res.writeHead(400).end();
+  }
+}).listen(8080);
+```
+
+Tieni il file fuori dalla cartella pubblica del sito. SitoANorma offrirà anche un registro online gestito, a pagamento:
+sarà solo un URL da indicare in `record`, senza altre modifiche.
 
 ## Lo standard `data-legal`
 
@@ -282,6 +366,7 @@ npm run build        # dist/
 npm run size         # dimensioni normali e gzip
 npm test             # typecheck + build + test unitari + test nel browser (Chrome di sistema)
 npm run demo         # demo su http://127.0.0.1:8890/demo/
+npm run demo         # versione SitoANorma: http://127.0.0.1:8890/demo/sitoanorma.html
 ```
 
 I test nel browser usano `playwright-core` con il Chrome installato (`channel: 'chrome'`; per Edge,

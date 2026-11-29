@@ -10,6 +10,7 @@
   "exports": {
     ".": { "types": "./dist/types/esm.d.ts", "import": "./dist/legal-consent.esm.js" },
     "./min": "./dist/legal-consent.min.js",
+    "./sitoanorma": "./dist/legal-consent.sitoanorma.min.js",
     "./css": "./dist/legal-consent.css"
   },
   "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md"],

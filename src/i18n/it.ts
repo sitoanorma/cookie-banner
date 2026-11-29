@@ -32,6 +32,7 @@ export const it: Texts = {
   cookieDuration: 'Durata',
   providerPolicy: 'Informativa del fornitore',
   credit: 'Banner gratuito di SitoANorma',
+  creditBrand: 'Banner di SitoANorma',
   saved: 'Scelte sui cookie salvate.',
   selfName: 'Scelte sui cookie (questo sito)',
   selfPurpose: 'Ricorda le tue scelte sui cookie, nel cookie legal_consent e nella memoria locale del browser.',

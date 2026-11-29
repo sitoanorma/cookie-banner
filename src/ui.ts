@@ -1,6 +1,6 @@
 /** Banner, preferenze, pulsante «Preferenze cookie» e segnaposto, disegnati dalla configurazione con gli attributi dello standard. */
 import type { Category, Service, Texts } from './types.ts';
-import { ICON_CLOSE, ICON_COOKIE, h, icon, uid } from './dom.ts';
+import { ICON_CLOSE, ICON_COOKIE, h, icon, logo, uid } from './dom.ts';
 import { byCategory } from './declaration.ts';
 import { format, joinList } from './i18n/index.ts';
 
@@ -13,10 +13,14 @@ export interface UiContext {
   credit: boolean;
   theme: 'auto' | 'light' | 'dark';
   maxAgeMonths: number;
+  brand: 'none' | 'sitoanorma';
 }
+
+export const CREDIT_URL = 'https://sitoanorma.it/?utm_source=banner&utm_medium=credit';
 
 const themed = <E extends HTMLElement>(ctx: UiContext, el: E): E => {
   if (ctx.theme !== 'auto') el.setAttribute('data-lc-theme', ctx.theme);
+  if (ctx.brand !== 'none') el.setAttribute('data-lc-brand', ctx.brand);
   return el;
 };
 
@@ -52,7 +56,7 @@ export function renderBanner(ctx: UiContext): HTMLElement {
       'div',
       { class: 'lc lc-banner', 'data-legal': 'cookie-banner', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': title, 'aria-describedby': desc, tabindex: '-1', hidden: true },
       [
-        h('h2', { id: title, class: 'lc-title' }, [t.title]),
+        h('div', { class: 'lc-head' }, [ctx.brand === 'sitoanorma' ? logo(32) : null, h('h2', { id: title, class: 'lc-title' }, [t.title])]),
         description(ctx, desc),
         ctx.privacyPolicyUrl ? h('p', { class: 'lc-links' }, [h('a', { href: ctx.privacyPolicyUrl, 'data-legal': 'privacy-policy' }, [t.privacyLink])]) : null,
         // Garante 2021: «Rifiuta» con la stessa evidenza di «Accetta» (stessa classe, stessa dimensione, stesso livello).
@@ -130,11 +134,11 @@ export function renderPrefs(ctx: UiContext): HTMLDialogElement {
   return themed(
     ctx,
     h('dialog', { class: 'lc lc-prefs', 'data-legal': 'cookie-preferences', 'aria-labelledby': title, 'aria-describedby': desc }, [
-      h('div', { class: 'lc-p-head' }, [h('h2', { id: title, class: 'lc-title', tabindex: '-1', 'data-lc-focus': '' }, [t.prefsTitle]), closeButton(t.prefsClose, { 'data-lc-dismiss': '' })]),
+      h('div', { class: 'lc-p-head' }, [ctx.brand === 'sitoanorma' ? logo(32) : null, h('h2', { id: title, class: 'lc-title', tabindex: '-1', 'data-lc-focus': '' }, [t.prefsTitle]), closeButton(t.prefsClose, { 'data-lc-dismiss': '' })]),
       h('div', { class: 'lc-p-body' }, [descP, list]),
       h('div', { class: 'lc-p-foot' }, [
         h('div', { class: 'lc-actions' }, [btn('reject', t.reject), btn('accept', t.accept), btn('save', t.save)]),
-        ctx.credit ? h('p', { class: 'lc-credit' }, [h('a', { href: 'https://sitoanorma.it' }, [t.credit])]) : null,
+        ctx.credit ? h('p', { class: 'lc-credit' }, [h('a', { href: CREDIT_URL }, [ctx.brand === 'sitoanorma' ? t.creditBrand : t.credit])]) : null,
       ]),
     ]),
   );
@@ -144,7 +148,7 @@ export function renderReopen(ctx: UiContext, position: string): HTMLButtonElemen
   return themed(
     ctx,
     h('button', { type: 'button', class: 'lc lc-reopen', 'data-legal-action': 'reopen', 'data-lc-pos': position, 'aria-haspopup': 'dialog', hidden: true }, [
-      icon(ICON_COOKIE),
+      ctx.brand === 'sitoanorma' ? logo(24) : icon(ICON_COOKIE),
       h('span', {}, [ctx.t.reopen]),
     ]),
   );

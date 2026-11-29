@@ -3,6 +3,20 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
+## [Non rilasciato]
+
+### Aggiunto
+
+- Build brandizzata `dist/legal-consent.sitoanorma.min.js` e opzione `brand: 'sitoanorma'`: tema blu SitoANorma
+  (chiaro e scuro), font IBM Plex Sans se installato, logo nel banner, nelle preferenze e sul pulsante di riapertura
+  (in basso a destra), credito «Banner di SitoANorma».
+- Opzione `record` per salvare la prova del consenso su un endpoint del proprio server o con una funzione.
+- Demo `demo/sitoanorma.html`.
+
+### Modificato
+
+- Il link del credito porta a `https://sitoanorma.it/?utm_source=banner&utm_medium=credit`.
+
 ## [0.1.0] - 2026-11-28
 
 Prima versione, implementazione di riferimento dello standard `data-legal` 0.1.

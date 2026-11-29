@@ -33,6 +33,23 @@ export const ICON_CLOSE = 'M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7a1 1 0 0 0-1
 export const ICON_COOKIE =
   'M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5zm-3.5 7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm-7 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z';
 
+/** Logo SitoANorma: quadrato blu (rx 10) con scudo bianco, decorativo. */
+export function logo(size = 32): SVGSVGElement {
+  const el = (tag: string, attrs: Record<string, string>) => {
+    const e = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
+  };
+  const svg = el('svg', { viewBox: '0 0 48 48', width: String(size), height: String(size), 'aria-hidden': 'true', focusable: 'false', class: 'lc-logo' }) as SVGSVGElement;
+  const g = el('g', { fill: 'none', stroke: '#fff', 'stroke-linejoin': 'round', transform: 'translate(6.5 6) scale(.73)' });
+  g.append(
+    el('path', { d: 'M24 3 6 9.5v13.1C6 33.9 13.7 42.4 24 45c10.3-2.6 18-11.1 18-22.4V9.5L24 3Z', 'stroke-width': '3.5' }),
+    el('path', { d: 'm15.5 24.5 6 6 11-12', 'stroke-width': '4', 'stroke-linecap': 'round' }),
+  );
+  svg.append(el('rect', { width: '48', height: '48', rx: '10', fill: '#1a56db', class: 'lc-logo-bg' }), g);
+  return svg;
+}
+
 let n = 0;
 export const uid = (p: string) => `lc-${p}-${++n}`;
 

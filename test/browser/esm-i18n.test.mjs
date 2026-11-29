@@ -38,7 +38,7 @@ test('il credito «Banner gratuito di SitoANorma» porta a sitoanorma.it, senza 
   await page.click('[data-legal="cookie-banner"] [data-legal-action="settings"]');
   const a = page.locator('.lc-credit a');
   assert.equal(await a.textContent(), 'Banner gratuito di SitoANorma');
-  assert.equal(await a.getAttribute('href'), 'https://sitoanorma.it');
+  assert.equal(await a.getAttribute('href'), 'https://sitoanorma.it/?utm_source=banner&utm_medium=credit');
   assert.deepEqual(external, []);
   await context.close();
 });

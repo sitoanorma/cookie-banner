@@ -25,6 +25,9 @@ export const FAKE_TRACKERS = {
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
+/** Registro dei consensi della demo (in memoria): POST /demo/consent-log aggiunge, GET lo restituisce. */
+export const RECORDS = [];
+
 export function startServer(port = 0, host = '127.0.0.1') {
   const server = createServer(async (req, res) => {
     const hostHeader = String(req.headers.host || '');
@@ -34,6 +37,19 @@ export function startServer(port = 0, host = '127.0.0.1') {
       const headers = { 'content-type': fake.type, 'cache-control': 'no-store' };
       if (fake.cookie) headers['set-cookie'] = fake.cookie;
       res.writeHead(200, headers).end(fake.body);
+      return;
+    }
+    if (req.url?.startsWith('/demo/consent-log')) {
+      if (req.method === 'POST') {
+        let raw = '';
+        for await (const chunk of req) raw += chunk;
+        try {
+          RECORDS.push(JSON.parse(raw));
+          res.writeHead(204).end();
+        } catch {
+          res.writeHead(400).end();
+        }
+      } else res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(RECORDS));
       return;
     }
     let path = decodeURIComponent(new URL(req.url || '/', 'http://x').pathname);

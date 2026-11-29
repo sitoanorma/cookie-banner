@@ -61,6 +61,8 @@ export interface Texts {
     cookieDuration: string;
     providerPolicy: string;
     credit: string;
+    /** Credito della build brandizzata. */
+    creditBrand: string;
     saved: string;
     selfName: string;
     selfPurpose: string;
@@ -118,6 +120,28 @@ export interface Config {
     /** Porta il focus sul banner quando compare (predefinito true). */
     autoFocus?: boolean;
     onConsent?: (state: ConsentState) => void;
+    /** 'sitoanorma': tema, logo e credito SitoANorma (predefinito nella build legal-consent.sitoanorma.min.js); 'none': aspetto neutro. */
+    brand?: 'none' | 'sitoanorma';
+    /**
+     * Registro della prova del consenso: 'none' (predefinito), l'URL di un endpoint del proprio server (POST JSON con
+     * navigator.sendBeacon, ripiego fetch keepalive, mai bloccante) oppure una funzione che riceve il record.
+     */
+    record?: 'none' | string | ((record: ConsentRecord) => void);
+}
+/** Prova del consenso inviata al registro (opzione record). */
+export interface ConsentRecord {
+    /** Identificativo del consenso (lo stesso di ConsentState.id). */
+    id: string;
+    /** Data e ora della scelta, ISO 8601 UTC. */
+    at: string;
+    /** Versione della cookie policy accettata o rifiutata. */
+    policy: string;
+    /** Versione dello standard data-legal. */
+    v: string;
+    categories: Categories;
+    userAgent: string;
+    /** Pagina su cui è stata fatta la scelta (senza query né frammento). */
+    url: string;
 }
 export interface LegalConsentApi {
     /** Stato valido salvato, o null se la scelta non è ancora stata fatta (o va rinnovata). */

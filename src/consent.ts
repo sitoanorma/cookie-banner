@@ -1,5 +1,5 @@
 /** Il banner: stato, comandi data-legal-action, preferenze, blocco, API window.legalConsent ed evento legal:consent. */
-import type { Categories, Category, Config, ConsentState, LegalConsentApi, Service, Texts } from './types.ts';
+import type { Categories, Category, Config, ConsentRecord, ConsentState, LegalConsentApi, Service, Texts } from './types.ts';
 import {
   CATEGORIES,
   COOKIE_NAME,
@@ -222,6 +222,31 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     } else afterPrefsClosed(restoreFocus);
   };
 
+  // --- registro della prova del consenso (opzione record): mai bloccante, gli errori finiscono solo in console ---------
+
+  const sendRecord = (st: ConsentState) => {
+    const target = config.record;
+    if (!target || target === 'none') return;
+    const rec: ConsentRecord = { id: st.id, at: st.at, policy: st.policy, v: st.v, categories: { ...st.categories }, userAgent: navigator.userAgent, url: location.origin + location.pathname };
+    try {
+      if (typeof target === 'function') {
+        target(rec);
+        return;
+      }
+      const body = JSON.stringify(rec);
+      // Blob application/json: sendBeacon lo invia come POST; se il browser lo rifiuta (limite di coda), fetch keepalive.
+      let sent = false;
+      try {
+        sent = typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(target, new Blob([body], { type: 'application/json' }));
+      } catch {
+        // Alcuni browser rifiutano un Blob JSON verso un'altra origine: si passa a fetch.
+      }
+      if (!sent) fetch(target, { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true, credentials: 'omit' }).catch((e) => console.error('[legal-consent] registro non raggiungibile', e));
+    } catch (e) {
+      console.error('[legal-consent] registro', e);
+    }
+  };
+
   // --- scelta ----------------------------------------------------------------------------------------------------
 
   const choose = (cats: Partial<Categories>, keepFocus = false): ConsentState => {
@@ -242,6 +267,7 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       setTimeout(() => status && (status.textContent = t.saved), 50);
     }
     doc.dispatchEvent(new CustomEvent('legal:consent', { detail: next }));
+    sendRecord(next);
     try {
       config.onConsent?.(next);
     } catch (e) {
@@ -327,6 +353,7 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       cookiePolicyUrl: config.cookiePolicyUrl,
       privacyPolicyUrl: config.privacyPolicyUrl,
       credit: config.credit !== false,
+      brand: config.brand ?? 'none',
       theme: config.theme ?? 'auto',
       maxAgeMonths,
     };
@@ -352,7 +379,7 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     // "close" arriva in ritardo: se nel frattempo il dialog è stato riaperto, va ignorato.
     if (prefs instanceof HTMLDialogElement) prefs.addEventListener('close', () => !(prefs as HTMLDialogElement).open && afterPrefsClosed(true));
     if (config.reopenButton !== false && draw) {
-      reopen = renderReopen(ui, config.reopenButton ?? 'bottom-left');
+      reopen = renderReopen(ui, config.reopenButton ?? (config.brand === 'sitoanorma' ? 'bottom-right' : 'bottom-left'));
       doc.body.prepend(reopen);
     }
     status = renderStatus();

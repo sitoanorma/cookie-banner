@@ -9,7 +9,9 @@ export interface UiContext {
     credit: boolean;
     theme: 'auto' | 'light' | 'dark';
     maxAgeMonths: number;
+    brand: 'none' | 'sitoanorma';
 }
+export declare const CREDIT_URL = "https://sitoanorma.it/?utm_source=banner&utm_medium=credit";
 export declare function renderBanner(ctx: UiContext): HTMLElement;
 export declare function renderPrefs(ctx: UiContext): HTMLDialogElement;
 export declare function renderReopen(ctx: UiContext, position: string): HTMLButtonElement;

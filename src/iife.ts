@@ -21,6 +21,10 @@ function readConfig(): Config | false {
   return {};
 }
 
-(window as unknown as { LegalConsent: unknown }).LegalConsent = { init: (c?: Config) => init(c, nonce), version: VERSION };
-const cfg = readConfig();
-if (cfg) init(cfg, nonce);
+/** Avvio comune alle build IIFE: `defaults` sono i valori della build (es. brand), la configurazione del sito vince. */
+export function boot(defaults: Config = {}): void {
+  const start = (c?: Config) => init({ ...defaults, ...c }, nonce);
+  (window as unknown as { LegalConsent: unknown }).LegalConsent = { init: start, version: VERSION };
+  const cfg = readConfig();
+  if (cfg) start(cfg);
+}
