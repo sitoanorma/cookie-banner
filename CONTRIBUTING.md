@@ -15,7 +15,7 @@ Sono la ragione per cui il banner esiste, e una modifica che ne rompe una non vi
    scuro.
 6. **Peso**: `dist/cookie-banner.neutral.min.js` resta sotto i 15 KB gzip con il CSS (`npm run size`).
 7. **Lo standard prima di tutto**: attributi e formato dello stato seguono la specifica `data-legal`. Se serve qualcosa
-   che la specifica non prevede, descrivilo in `SPEC-NOTES.md` invece di inventare un attributo in silenzio.
+   che la specifica non prevede, apri una issue invece di inventare un attributo in silenzio.
 
 Un dubbio legale si segna nel codice con `TODO(LEGAL-REVIEW)` e si aggiunge all'elenco del README.
 
