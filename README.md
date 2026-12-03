@@ -1,4 +1,4 @@
-# sitoanorma-cookie
+# @sitoanorma/cookie-banner
 
 Banner dei cookie italiano **gratuito, open source, senza dipendenze e senza richieste esterne**, pensato per le Linee
 guida cookie del Garante privacy e per il GDPR. È lo stesso nome del plugin WordPress di SitoANorma ed è
@@ -7,7 +7,7 @@ HTML con cui un sito marca banner, preferenze, informative e script che aspettan
 
 Prima si chiamava `@sitoanorma/legal-consent`. English: [README.en.md](README.en.md).
 
-- **Un solo file**: `dist/sitoanorma-cookie.min.js`, circa 12,6 KB gzip con il CSS incluso. C'è anche una build ESM.
+- **Un solo file**: `dist/cookie-banner.min.js`, circa 12,6 KB gzip con il CSS incluso. C'è anche una build ESM.
 - **Blocca davvero**: gli script di terze parti restano inerti (`type="text/plain"`) e gli embed restano vuoti finché
   manca il consenso alla loro categoria.
 - **Niente all'esterno**: il pacchetto non fa richieste a CDN, font remoti, telemetria o server nostri. La scelta resta
@@ -25,14 +25,14 @@ Prima si chiamava `@sitoanorma/legal-consent`. English: [README.en.md](README.en
 Con npm:
 
 ```sh
-npm i sitoanorma-cookie
+npm i @sitoanorma/cookie-banner
 ```
 
-e copia `node_modules/sitoanorma-cookie/dist/sitoanorma-cookie.min.js` tra i file statici del sito (consigliato: il
+e copia `node_modules/@sitoanorma/cookie-banner/dist/cookie-banner.min.js` tra i file statici del sito (consigliato: il
 file resta sul tuo dominio). In alternativa puoi caricarlo da jsDelivr:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/sitoanorma-cookie@0/dist/sitoanorma-cookie.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@sitoanorma/cookie-banner@0/dist/cookie-banner.min.js"></script>
 ```
 
 Il CDN è facoltativo: il banner in sé non contatta nessuno, ma il CDN riceve l'indirizzo IP del visitatore. Per un sito
@@ -54,7 +54,7 @@ Nell'`<head>`, **prima di ogni script di terze parti**, scrivi la configurazione
     ]
   };
 </script>
-<script src="/js/sitoanorma-cookie.min.js"></script>
+<script src="/js/cookie-banner.min.js"></script>
 ```
 
 Poi marca gli script e gli embed di terze parti (vedi [Come funziona il blocco](#come-funziona-il-blocco)):
@@ -81,7 +81,7 @@ La configurazione può stare anche in un blocco JSON, utile con una Content Secu
 
 ```html
 <script type="application/json" id="legal-consent-config">{ "policyVersion": "2026-11-01", "cookiePolicyUrl": "/cookie-policy" }</script>
-<script src="/js/sitoanorma-cookie.min.js"></script>
+<script src="/js/cookie-banner.min.js"></script>
 ```
 
 `window.sitoanormaCookieConfig` è accettato come alias di `window.legalConsentConfig` (se ci sono
@@ -91,7 +91,7 @@ dello standard neutro.
 Con un bundler:
 
 ```js
-import { init } from 'sitoanorma-cookie'; // dist/sitoanorma-cookie.esm.js
+import { init } from '@sitoanorma/cookie-banner'; // dist/cookie-banner.esm.js
 init({ policyVersion: '2026-11-01', cookiePolicyUrl: '/cookie-policy' });
 ```
 
@@ -102,10 +102,10 @@ Consent Mode. Come la build predefinita, usa `brand: 'sitoanorma'` se non indich
 
 | File | Import | Contenuto |
 | --- | --- | --- |
-| `dist/sitoanorma-cookie.min.js` | `sitoanorma-cookie/min` | build predefinita con logo e credito SitoANorma, parte da sola |
-| `dist/sitoanorma-cookie.neutral.min.js` | `sitoanorma-cookie/neutral` | stessa libreria con aspetto neutro, senza logo |
-| `dist/sitoanorma-cookie.esm.js` (e `.esm.min.js`) | `sitoanorma-cookie` | modulo ES con `init()`, tipi in `dist/types` |
-| `dist/sitoanorma-cookie.css` | `sitoanorma-cookie/css` | CSS separato, se usi `injectCss: false` |
+| `dist/cookie-banner.min.js` | `@sitoanorma/cookie-banner/min` | build predefinita con logo e credito SitoANorma, parte da sola |
+| `dist/cookie-banner.neutral.min.js` | `@sitoanorma/cookie-banner/neutral` | stessa libreria con aspetto neutro, senza logo |
+| `dist/cookie-banner.esm.js` (e `.esm.min.js`) | `@sitoanorma/cookie-banner` | modulo ES con `init()`, tipi in `dist/types` |
+| `dist/cookie-banner.css` | `@sitoanorma/cookie-banner/css` | CSS separato, se usi `injectCss: false` |
 
 ## Posizione del pulsante di riapertura
 
@@ -126,7 +126,7 @@ SitoANorma nell'intestazione del banner e delle preferenze e sul pulsante di ria
 con link a `https://sitoanorma.it/?utm_source=banner&utm_medium=credit`. Il font è IBM Plex Sans **se già presente**
 (installato o caricato dal sito); altrimenti quelli di sistema: la libreria non scarica font.
 
-- `brand: 'none'` torna all'aspetto neutro (niente logo né tema blu), come la build `sitoanorma-cookie.neutral.min.js`.
+- `brand: 'none'` torna all'aspetto neutro (niente logo né tema blu), come la build `cookie-banner.neutral.min.js`.
 - `credit: false` toglie il credito. Tecnicamente è libero; la rimozione del credito è pensata come funzione a
   pagamento della versione hosted di SitoANorma, ma la libreria non contiene licenze né controlli.
 
@@ -151,7 +151,7 @@ scuro.
 | `credit` | `true` | Credito «Banner gratuito di SitoANorma» nelle preferenze; `false` lo toglie. |
 | `maxAgeMonths` | `6` | Mesi dopo i quali la scelta va rinnovata. |
 | `cookieDomain` | solo l'host | Ad esempio `.esempio.it` per condividere la scelta tra i sottodomini. |
-| `injectCss` | `true` | `false` se preferisci caricare `dist/sitoanorma-cookie.css` a parte. |
+| `injectCss` | `true` | `false` se preferisci caricare `dist/cookie-banner.css` a parte. |
 | `nonce` | quello dello script | Nonce CSP per lo `<style>` inserito. |
 | `reloadOnRevoke` | `true` | Ricarica la pagina quando revochi una categoria già concessa. |
 | `autoFocus` | `true` | Porta il focus sul banner quando compare. |

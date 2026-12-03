@@ -1,22 +1,22 @@
 {
-  "name": "sitoanorma-cookie",
+  "name": "@sitoanorma/cookie-banner",
   "version": "0.18.5",
   "description": "Banner dei cookie italiano open source (Garante privacy, GDPR), senza dipendenze e senza richieste esterne: implementazione di riferimento dello standard data-legal.",
   "license": "MIT",
   "type": "module",
-  "main": "./dist/sitoanorma-cookie.esm.js",
-  "module": "./dist/sitoanorma-cookie.esm.js",
+  "main": "./dist/cookie-banner.esm.js",
+  "module": "./dist/cookie-banner.esm.js",
   "types": "./dist/types/esm.d.ts",
-  "unpkg": "./dist/sitoanorma-cookie.min.js",
-  "jsdelivr": "./dist/sitoanorma-cookie.min.js",
+  "unpkg": "./dist/cookie-banner.min.js",
+  "jsdelivr": "./dist/cookie-banner.min.js",
   "exports": {
     ".": {
       "types": "./dist/types/esm.d.ts",
-      "import": "./dist/sitoanorma-cookie.esm.js"
+      "import": "./dist/cookie-banner.esm.js"
     },
-    "./min": "./dist/sitoanorma-cookie.min.js",
-    "./neutral": "./dist/sitoanorma-cookie.neutral.min.js",
-    "./css": "./dist/sitoanorma-cookie.css",
+    "./min": "./dist/cookie-banner.min.js",
+    "./neutral": "./dist/cookie-banner.neutral.min.js",
+    "./css": "./dist/cookie-banner.css",
     "./package.json": "./package.json"
   },
   "files": [
@@ -60,5 +60,9 @@
   },
   "engines": {
     "node": ">=22.18"
-  }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "Magazzini UFO"
 }

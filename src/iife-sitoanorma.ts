@@ -1,5 +1,5 @@
 /**
- * Build brandizzata: dist/sitoanorma-cookie.min.js. Tema, logo e credito SitoANorma attivi di default;
+ * Build brandizzata: dist/cookie-banner.min.js. Tema, logo e credito SitoANorma attivi di default;
  * `brand: 'none'` o `credit: false` nella configurazione li tolgono.
  */
 import { boot } from './iife.ts';

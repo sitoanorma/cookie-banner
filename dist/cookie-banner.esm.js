@@ -1,4 +1,4 @@
-/*! sitoanorma-cookie 0.18.5 | MIT | https://sitoanorma.it | standard data-legal 0.1 */
+/*! @sitoanorma/cookie-banner 0.18.5 | MIT | https://sitoanorma.it | standard data-legal 0.1 */
 
 // src/state.ts
 var STANDARD_VERSION = "0.1";
@@ -388,7 +388,7 @@ var Blocker = class {
   block(el, cats) {
     if (this.placeholders.has(el)) return;
     if (el.getAttribute("src") && el.getAttribute("src") !== "about:blank") {
-      console.warn("[sitoanorma-cookie] iframe con src e data-legal-category: il caricamento \xE8 gi\xE0 partito, usa data-legal-src.", el);
+      console.warn("[sitoanorma] iframe con src e data-legal-category: il caricamento \xE8 gi\xE0 partito, usa data-legal-src.", el);
     }
     const ph = this.placeholder(el, cats);
     el.hidden = true;
@@ -803,9 +803,9 @@ function init(config = {}, scriptNonce) {
         sent = typeof navigator.sendBeacon === "function" && navigator.sendBeacon(target, new Blob([body], { type: "application/json" }));
       } catch {
       }
-      if (!sent) fetch(target, { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true, credentials: "omit" }).catch((e) => console.error("[sitoanorma-cookie] registro non raggiungibile", e));
+      if (!sent) fetch(target, { method: "POST", body, headers: { "content-type": "application/json" }, keepalive: true, credentials: "omit" }).catch((e) => console.error("[sitoanorma] registro non raggiungibile", e));
     } catch (e) {
-      console.error("[sitoanorma-cookie] registro", e);
+      console.error("[sitoanorma] registro", e);
     }
   };
   const choose = (cats, keepFocus = false) => {
@@ -891,8 +891,8 @@ function init(config = {}, scriptNonce) {
       policy = existing.updated;
       state = valid(readStored());
     }
-    if (!policy) console.warn("[sitoanorma-cookie] manca policyVersion: senza versione la scelta non viene richiesta quando cambia la cookie policy.");
-    if (!config.cookiePolicyUrl && config.render !== "never") console.warn("[sitoanorma-cookie] manca cookiePolicyUrl: il primo livello deve avere il link alla cookie policy.");
+    if (!policy) console.warn("[sitoanorma] manca policyVersion: senza versione la scelta non viene richiesta quando cambia la cookie policy.");
+    if (!config.cookiePolicyUrl && config.render !== "never") console.warn("[sitoanorma] manca cookiePolicyUrl: il primo livello deve avere il link alla cookie policy.");
     if (!doc.querySelector('meta[name="legal-standard"]')) doc.head.append(h("meta", { name: "legal-standard", content: STANDARD_VERSION }));
     ui = {
       t,

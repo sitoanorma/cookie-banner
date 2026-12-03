@@ -7,13 +7,13 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le v
 
 ### Modificato
 
-- Il pacchetto npm si chiama `sitoanorma-cookie` (prima `@sitoanorma/legal-consent`), come il plugin WordPress.
-- La build predefinita è quella SitoANorma: `dist/sitoanorma-cookie.min.js` (logo, tema, credito). La build neutra è
-  `dist/sitoanorma-cookie.neutral.min.js`; poi `dist/sitoanorma-cookie.esm.js` (e `.esm.min.js`) e
-  `dist/sitoanorma-cookie.css`. Export: `.`, `./min`, `./neutral`, `./css`; campi `unpkg` e `jsdelivr` sulla build
+- Il pacchetto npm si chiama `@sitoanorma/cookie-banner` (prima `@sitoanorma/legal-consent`), come il plugin WordPress.
+- La build predefinita è quella SitoANorma: `dist/cookie-banner.min.js` (logo, tema, credito). La build neutra è
+  `dist/cookie-banner.neutral.min.js`; poi `dist/cookie-banner.esm.js` (e `.esm.min.js`) e
+  `dist/cookie-banner.css`. Export: `.`, `./min`, `./neutral`, `./css`; campi `unpkg` e `jsdelivr` sulla build
   predefinita.
 - La build ESM usa `brand: 'sitoanorma'` se non indicato; `brand: 'none'` torna all'aspetto neutro.
-- I messaggi in console iniziano con `[sitoanorma-cookie]`.
+- I messaggi in console iniziano con `[sitoanorma]`.
 - README in italiano riscritto (avvio rapido con npm e jsDelivr, sezione per agenti AI, posizione del pulsante,
   `brand: 'none'`) e README.en.md breve in inglese.
 - Il link del credito porta a `https://sitoanorma.it/?utm_source=banner&utm_medium=credit`.

@@ -1,5 +1,5 @@
 /**
- * Build per <script src="sitoanorma-cookie.neutral.min.js">: parte da sola con window.legalConsentConfig o con
+ * Build per <script src="cookie-banner.neutral.min.js">: parte da sola con window.legalConsentConfig o con
  * <script type="application/json" id="legal-consent-config">. window.legalConsentConfig = false la ferma.
  */
 import { init, VERSION } from './consent.ts';
@@ -16,7 +16,7 @@ function readConfig(): Config | false {
     try {
       return JSON.parse(el.textContent) as Config;
     } catch {
-      console.error('[sitoanorma-cookie] JSON di configurazione non valido in #legal-consent-config');
+      console.error('[sitoanorma] JSON di configurazione non valido in #legal-consent-config');
     }
   }
   return {};

@@ -121,7 +121,7 @@ export interface Config {
   maxAgeMonths?: number;
   /** Dominio del cookie legal_consent (es. ".esempio.it" per i sottodomini); predefinito: solo l'host. */
   cookieDomain?: string;
-  /** Inserisce il CSS nella pagina (predefinito true); false se carichi dist/sitoanorma-cookie.css. */
+  /** Inserisce il CSS nella pagina (predefinito true); false se carichi dist/cookie-banner.css. */
   injectCss?: boolean;
   /** Nonce CSP per lo <style> inserito; predefinito: quello dello script del banner. */
   nonce?: string;
@@ -130,7 +130,7 @@ export interface Config {
   /** Porta il focus sul banner quando compare (predefinito true). */
   autoFocus?: boolean;
   onConsent?: (state: ConsentState) => void;
-  /** 'sitoanorma': tema, logo e credito SitoANorma (predefinito in sitoanorma-cookie.min.js e nella build ESM; non nella build neutral); 'none': aspetto neutro. */
+  /** 'sitoanorma': tema, logo e credito SitoANorma (predefinito in cookie-banner.min.js e nella build ESM; non nella build neutral); 'none': aspetto neutro. */
   brand?: 'none' | 'sitoanorma';
   /**
    * Registro della prova del consenso: 'none' (predefinito), l'URL di un endpoint del proprio server (POST JSON con

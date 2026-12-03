@@ -1,5 +1,5 @@
 /**
- * Build ESM: `import { init } from 'sitoanorma-cookie'`. Non parte da sola: chiama init(config).
+ * Build ESM: `import { init } from '@sitoanorma/cookie-banner'`. Non parte da sola: chiama init(config).
  * Come la build IIFE predefinita, ha `brand: 'sitoanorma'` di default; `brand: 'none'` torna all'aspetto neutro.
  */
 import { init as initCore } from './consent.ts';
