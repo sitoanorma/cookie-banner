@@ -43,6 +43,13 @@
     "data-legal"
   ],
   "homepage": "https://sitoanorma.it",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SitoANorma/cookie-banner.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SitoANorma/cookie-banner/issues"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
