@@ -13,7 +13,7 @@ Sono la ragione per cui il banner esiste, e una modifica che ne rompe una non vi
    equivale a rifiutare e nessuna casella è già spuntata.
 5. **Accessibilità WCAG 2.2 AA**: ogni modifica all'interfaccia passa axe-core e il test da tastiera, in tema chiaro e
    scuro.
-6. **Peso**: `dist/legal-consent.min.js` resta sotto i 15 KB gzip con il CSS (`npm run size`).
+6. **Peso**: `dist/sitoanorma-cookie.neutral.min.js` resta sotto i 15 KB gzip con il CSS (`npm run size`).
 7. **Lo standard prima di tutto**: attributi e formato dello stato seguono la specifica `data-legal`. Se serve qualcosa
    che la specifica non prevede, descrivilo in `SPEC-NOTES.md` invece di inventare un attributo in silenzio.
 

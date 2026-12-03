@@ -1,4 +1,4 @@
-// Build brandizzata SitoANorma: tema, logo, credito con UTM, reopen in basso a destra, accessibilità e registro dei consensi.
+// Build brandizzata SitoANorma: tema, logo, credito con UTM, reopen in basso a destra o a sinistra, accessibilità e registro dei consensi.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, newPage, settle, axe } from './helpers.mjs';
@@ -42,6 +42,25 @@ test('sitoanorma: logo, tema, credito con UTM e reopen in basso a destra', async
   assert.equal(await page.getAttribute(`${prefs} .lc-credit a`, 'href'), 'https://sitoanorma.it/?utm_source=banner&utm_medium=credit');
   assert.equal((await page.textContent(`${prefs} .lc-credit`)).trim(), 'Banner di SitoANorma');
   assert.match(await page.$eval(banner, (e) => getComputedStyle(e).fontFamily), /IBM Plex Sans/);
+  await context.close();
+});
+
+test("sitoanorma: reopenButton 'bottom-left' con il logo, a sinistra", async () => {
+  const { page, context } = await newPage(env, null);
+  await page.route('**/demo/sitoanorma.html', async (route) => {
+    const res = await route.fetch();
+    const body = (await res.text()).replace("record:", "reopenButton: 'bottom-left', record:");
+    await route.fulfill({ response: res, body });
+  });
+  await page.goto(env.base + '/demo/sitoanorma.html');
+  await settle(page);
+  await page.click(`${banner} [data-legal-action="reject"]`);
+  await settle(page, 100);
+  assert.equal(await page.getAttribute('.lc-reopen', 'data-lc-pos'), 'bottom-left');
+  assert.equal(await page.locator('.lc-reopen .lc-logo').count(), 1);
+  const box = await page.locator('.lc-reopen').boundingBox();
+  const width = await page.evaluate(() => window.innerWidth);
+  assert.ok(box.x < width / 2, `pulsante a sinistra (x=${box.x}, larghezza=${width})`);
   await context.close();
 });
 

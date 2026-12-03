@@ -3,19 +3,30 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
-## [Non rilasciato]
-
-### Aggiunto
-
-- Build brandizzata `dist/legal-consent.sitoanorma.min.js` e opzione `brand: 'sitoanorma'`: tema blu SitoANorma
-  (chiaro e scuro), font IBM Plex Sans se installato, logo nel banner, nelle preferenze e sul pulsante di riapertura
-  (in basso a destra), credito «Banner di SitoANorma».
-- Opzione `record` per salvare la prova del consenso su un endpoint del proprio server o con una funzione.
-- Demo `demo/sitoanorma.html`.
+## [0.18.5] - 2026-12-03
 
 ### Modificato
 
+- Il pacchetto npm si chiama `sitoanorma-cookie` (prima `@sitoanorma/legal-consent`), come il plugin WordPress.
+- La build predefinita è quella SitoANorma: `dist/sitoanorma-cookie.min.js` (logo, tema, credito). La build neutra è
+  `dist/sitoanorma-cookie.neutral.min.js`; poi `dist/sitoanorma-cookie.esm.js` (e `.esm.min.js`) e
+  `dist/sitoanorma-cookie.css`. Export: `.`, `./min`, `./neutral`, `./css`; campi `unpkg` e `jsdelivr` sulla build
+  predefinita.
+- La build ESM usa `brand: 'sitoanorma'` se non indicato; `brand: 'none'` torna all'aspetto neutro.
+- I messaggi in console iniziano con `[sitoanorma-cookie]`.
+- README in italiano riscritto (avvio rapido con npm e jsDelivr, sezione per agenti AI, posizione del pulsante,
+  `brand: 'none'`) e README.en.md breve in inglese.
 - Il link del credito porta a `https://sitoanorma.it/?utm_source=banner&utm_medium=credit`.
+
+### Aggiunto
+
+- Tema SitoANorma e opzione `brand: 'sitoanorma'`: colori blu (chiaro e scuro), font IBM Plex Sans se installato, logo
+  nel banner, nelle preferenze e sul pulsante di riapertura, credito «Banner di SitoANorma».
+- Il pulsante di riapertura con il logo funziona anche con `reopenButton: 'bottom-left'` (test dedicato).
+- Alias `window.sitoanormaCookieConfig` per `window.legalConsentConfig`. API globale (`LegalConsent`, `legalConsent`,
+  `#legal-consent-config`) e attributi `data-legal-*` invariati.
+- Opzione `record` per salvare la prova del consenso su un endpoint del proprio server o con una funzione.
+- Demo `demo/sitoanorma.html`.
 
 ## [0.1.0] - 2026-11-28
 

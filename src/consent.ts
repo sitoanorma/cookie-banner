@@ -26,12 +26,14 @@ import { focusables, h, isShown } from './dom.ts';
 import { renderBanner, renderPlaceholder, renderPrefs, renderReopen, renderStatus, type UiContext } from './ui.ts';
 import CSS from './styles.css';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.18.5';
 
 declare global {
   interface Window {
     legalConsent?: LegalConsentApi & { __lc?: true };
     legalConsentConfig?: Config | false;
+    /** Alias di legalConsentConfig, letto solo se quello manca. */
+    sitoanormaCookieConfig?: Config | false;
   }
 }
 
@@ -241,9 +243,9 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       } catch {
         // Alcuni browser rifiutano un Blob JSON verso un'altra origine: si passa a fetch.
       }
-      if (!sent) fetch(target, { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true, credentials: 'omit' }).catch((e) => console.error('[legal-consent] registro non raggiungibile', e));
+      if (!sent) fetch(target, { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true, credentials: 'omit' }).catch((e) => console.error('[sitoanorma-cookie] registro non raggiungibile', e));
     } catch (e) {
-      console.error('[legal-consent] registro', e);
+      console.error('[sitoanorma-cookie] registro', e);
     }
   };
 
@@ -342,8 +344,8 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       policy = existing.updated;
       state = valid(readStored());
     }
-    if (!policy) console.warn('[legal-consent] manca policyVersion: senza versione la scelta non viene richiesta quando cambia la cookie policy.');
-    if (!config.cookiePolicyUrl && config.render !== 'never') console.warn('[legal-consent] manca cookiePolicyUrl: il primo livello deve avere il link alla cookie policy.');
+    if (!policy) console.warn('[sitoanorma-cookie] manca policyVersion: senza versione la scelta non viene richiesta quando cambia la cookie policy.');
+    if (!config.cookiePolicyUrl && config.render !== 'never') console.warn('[sitoanorma-cookie] manca cookiePolicyUrl: il primo livello deve avere il link alla cookie policy.');
     if (!doc.querySelector('meta[name="legal-standard"]')) doc.head.append(h('meta', { name: 'legal-standard', content: STANDARD_VERSION }));
 
     ui = {

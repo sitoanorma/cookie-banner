@@ -104,7 +104,7 @@ export class Blocker {
   private block(el: HTMLIFrameElement, cats: string[]): void {
     if (this.placeholders.has(el)) return;
     if (el.getAttribute('src') && el.getAttribute('src') !== 'about:blank') {
-      console.warn('[legal-consent] iframe con src e data-legal-category: il caricamento è già partito, usa data-legal-src.', el);
+      console.warn('[sitoanorma-cookie] iframe con src e data-legal-category: il caricamento è già partito, usa data-legal-src.', el);
     }
     const ph = this.placeholder(el, cats);
     el.hidden = true;

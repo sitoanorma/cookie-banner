@@ -1,4 +1,4 @@
-/** Build neutra: dist/legal-consent.min.js. */
+/** Build neutra: dist/sitoanorma-cookie.neutral.min.js. */
 import { boot } from './iife.ts';
 
 boot();
