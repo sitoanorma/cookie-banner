@@ -62,8 +62,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:unit": "node --test test/unit/",
-    "test:browser": "node --test --test-concurrency=1 test/browser/",
+    "test:unit": "node --test \"test/unit/**/*.test.*\"",
+    "test:browser": "node --test --test-concurrency=1 \"test/browser/**/*.test.*\"",
     "test": "npm run typecheck && npm run build && npm run test:unit && npm run test:browser",
     "demo": "node demo/server.mjs",
     "size": "node scripts/size.mjs"
