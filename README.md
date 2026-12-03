@@ -389,7 +389,7 @@ blocca GTM con la sua categoria, oppure condiziona i tag dentro GTM al consenso 
   `type="text/plain"` parte comunque, come una risorsa caricata dal CSS o da un altro script.
 - **Non classifica i servizi.** Categorie, fornitori, durate e trasferimenti li dichiari tu, e devono corrispondere al
   vero.
-- **Non tiene un registro dei consensi su un server.** La scelta resta sul dispositivo del visitatore.
+- **Non manda niente a SitoANorma.** Di default la scelta resta sul dispositivo del visitatore; con `record` puoi salvarla sul **tuo** server.
 - **Non cancella i cookie di terze parti**, che stanno su domini diversi dal tuo.
 - Non supporta TCF/IAB.
 
