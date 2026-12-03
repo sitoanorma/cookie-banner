@@ -1,4 +1,4 @@
-/*! @sitoanorma/cookie-banner 0.18.5 | MIT | https://sitoanorma.it | standard data-legal 0.1 */
+/*! @sitoanorma/cookie-banner 0.19.0 | MIT | https://sitoanorma.it | standard data-legal 0.1 */
 
 // src/state.ts
 var STANDARD_VERSION = "0.1";
@@ -104,6 +104,8 @@ function revoked(prev, next) {
 }
 
 // src/declaration.ts
+var STORAGE_TYPES = ["cookie", "localStorage", "sessionStorage", "indexedDB"];
+var isStorageType = (t) => typeof t === "string" && STORAGE_TYPES.includes(t);
 var DECLARATION_SELECTOR = 'script[type="application/json"][data-legal="cookie-declaration"]';
 function cleanServices(input) {
   if (!Array.isArray(input)) return [];
@@ -115,7 +117,12 @@ function cleanServices(input) {
     const svc = { id: s.id, name: s.name, category: s.category };
     for (const k of ["provider", "purpose", "country", "transfer", "policy"]) if (typeof s[k] === "string") svc[k] = s[k];
     if (Array.isArray(s.cookies)) {
-      svc.cookies = s.cookies.filter((c) => !!c && typeof c === "object" && typeof c.name === "string").map((c) => ({ name: c.name, duration: typeof c.duration === "string" ? c.duration : "", ...typeof c.purpose === "string" ? { purpose: c.purpose } : {} }));
+      svc.cookies = s.cookies.filter((c) => !!c && typeof c === "object" && typeof c.name === "string").map((c) => ({
+        name: c.name,
+        duration: typeof c.duration === "string" ? c.duration : "",
+        ...typeof c.purpose === "string" ? { purpose: c.purpose } : {},
+        ...isStorageType(c.type) ? { type: c.type } : {}
+      }));
     }
     out.push(svc);
   }
@@ -167,7 +174,10 @@ var it = {
   purpose: "Finalit\xE0",
   country: "Sede",
   transfer: "Trasferimento dei dati",
-  cookieName: "Cookie",
+  cookieName: "Cookie e storage",
+  cookieType: "Tipo",
+  serviceCount: "{n} servizi",
+  serviceCountOne: "1 servizio",
   cookieDuration: "Durata",
   providerPolicy: "Informativa del fornitore",
   credit: "Banner gratuito di SitoANorma",
@@ -204,7 +214,8 @@ var it = {
     preferences: "funzionalit\xE0 aggiuntive",
     analytics: "statistiche",
     marketing: "marketing (video incorporati, pixel pubblicitari)"
-  }
+  },
+  storageTypes: { cookie: "Cookie", localStorage: "localStorage", sessionStorage: "sessionStorage", indexedDB: "IndexedDB" }
 };
 
 // src/i18n/en.ts
@@ -229,7 +240,10 @@ var en = {
   purpose: "Purpose",
   country: "Based in",
   transfer: "Data transfer",
-  cookieName: "Cookie",
+  cookieName: "Cookie and storage",
+  cookieType: "Type",
+  serviceCount: "{n} services",
+  serviceCountOne: "1 service",
   cookieDuration: "Duration",
   providerPolicy: "Provider privacy policy",
   credit: "Free banner by SitoANorma",
@@ -249,7 +263,8 @@ var en = {
     analytics: { label: "Statistics", description: "Measure in aggregate how the site is used, with third-party tools." },
     marketing: { label: "Marketing", description: "Profile visits to show advertising or third-party content, such as embedded videos and ad pixels." }
   },
-  purposes: { necessary: "", preferences: "extra features", analytics: "statistics", marketing: "marketing (embedded videos, ad pixels)" }
+  purposes: { necessary: "", preferences: "extra features", analytics: "statistics", marketing: "marketing (embedded videos, ad pixels)" },
+  storageTypes: { cookie: "Cookie", localStorage: "localStorage", sessionStorage: "sessionStorage", indexedDB: "IndexedDB" }
 };
 
 // src/i18n/index.ts
@@ -260,10 +275,10 @@ function pickLang(lang, docLang) {
 }
 function getTexts(lang, overrides = {}) {
   const base = DICTIONARIES[lang] ?? it;
-  const { categories, purposes, ...rest } = overrides ?? {};
+  const { categories, purposes, storageTypes, ...rest } = overrides ?? {};
   const cats = { ...base.categories };
   for (const k of Object.keys(categories ?? {})) cats[k] = { ...base.categories[k], ...categories[k] };
-  return { ...base, ...rest, categories: cats, purposes: { ...base.purposes, ...purposes } };
+  return { ...base, ...rest, categories: cats, purposes: { ...base.purposes, ...purposes }, storageTypes: { ...base.storageTypes, ...storageTypes } };
 }
 function format(s, vars) {
   return s.replace(/\{(\w+)\}/g, (m, k) => k in vars ? vars[k] : m);
@@ -294,12 +309,30 @@ function gtag(w) {
   };
   return w.gtag;
 }
-function consentDefault(w, o) {
-  const g = gtag(w);
+function hasConsentDefault(dataLayer) {
+  if (!Array.isArray(dataLayer)) return false;
+  return dataLayer.some((e) => {
+    if (!e || typeof e !== "object" || typeof e.length !== "number") return false;
+    const a = e;
+    return a[0] === "consent" && a[1] === "default";
+  });
+}
+function defaultCommands(o = {}) {
   const denied = signals({ necessary: true, preferences: false, analytics: false, marketing: false });
-  g("consent", "default", { ...denied, wait_for_update: o.waitForUpdate ?? 500 });
-  if (o.adsDataRedaction !== false) g("set", "ads_data_redaction", true);
-  if (o.urlPassthrough) g("set", "url_passthrough", true);
+  const cmds = [["consent", "default", { ...denied, wait_for_update: o.waitForUpdate ?? 500 }]];
+  if (o.adsDataRedaction !== false) cmds.push(["set", "ads_data_redaction", true]);
+  if (o.urlPassthrough) cmds.push(["set", "url_passthrough", true]);
+  return cmds;
+}
+function consentDefaultSnippet(o = {}) {
+  const calls = defaultCommands(o).map((c) => `gtag(${c.map((v) => JSON.stringify(v)).join(",")});`);
+  return `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}${calls.join("")}`;
+}
+function consentDefault(w, o) {
+  if (hasConsentDefault(w.dataLayer)) return false;
+  const g = gtag(w);
+  for (const c of defaultCommands(o)) g(...c);
+  return true;
 }
 function consentUpdate(w, c) {
   gtag(w)("consent", "update", signals(c));
@@ -474,12 +507,20 @@ function isShown(el) {
 }
 
 // src/ui.ts
-var CREDIT_URL = "https://sitoanorma.it/?utm_source=banner&utm_medium=credit";
+var BRAND_NAME = "SitoANorma";
 var themed = (ctx, el) => {
   if (ctx.theme !== "auto") el.setAttribute("data-lc-theme", ctx.theme);
   if (ctx.brand !== "none") el.setAttribute("data-lc-brand", ctx.brand);
   return el;
 };
+function header(ctx, title) {
+  const brand = ctx.brand === "sitoanorma";
+  const name = brand && ctx.brandName;
+  return h("div", { class: name ? "lc-head lc-head-2" : "lc-head" }, [
+    brand ? logo(40) : null,
+    h("div", { class: "lc-head-text" }, [name ? h("span", { class: "lc-brand-name" }, [BRAND_NAME]) : null, title])
+  ]);
+}
 var closeButton = (label, attrs) => h("button", { type: "button", class: "lc-x", "aria-label": label, title: label, ...attrs }, [icon(ICON_CLOSE)]);
 var btn = (action, label, alt = false, extra = {}) => h("button", { type: "button", class: alt ? "lc-btn lc-btn-alt" : "lc-btn lc-btn-main", "data-legal-action": action, ...extra }, [label]);
 function description(ctx, id) {
@@ -506,7 +547,7 @@ function renderBanner(ctx) {
       "div",
       { class: "lc lc-banner", "data-legal": "cookie-banner", role: "dialog", "aria-modal": "false", "aria-labelledby": title, "aria-describedby": desc, tabindex: "-1", hidden: true },
       [
-        h("div", { class: "lc-head" }, [ctx.brand === "sitoanorma" ? logo(32) : null, h("h2", { id: title, class: "lc-title" }, [t.title])]),
+        header(ctx, h("h2", { id: title, class: "lc-title" }, [t.title])),
         description(ctx, desc),
         ctx.privacyPolicyUrl ? h("p", { class: "lc-links" }, [h("a", { href: ctx.privacyPolicyUrl, "data-legal": "privacy-policy" }, [t.privacyLink])]) : null,
         // Garante 2021: «Rifiuta» con la stessa evidenza di «Accetta» (stessa classe, stessa dimensione, stesso livello).
@@ -520,7 +561,7 @@ function renderBanner(ctx) {
   );
 }
 function serviceItem(ctx, s) {
-  var _a;
+  var _a, _b;
   const { t } = ctx;
   const rows = [
     [t.provider, s.provider],
@@ -530,10 +571,11 @@ function serviceItem(ctx, s) {
   ];
   const dl = h("dl", { class: "lc-dl" });
   for (const [k, v] of rows) if (v) dl.append(h("dt", {}, [k]), h("dd", {}, [v]));
-  const cookies = ((_a = s.cookies) == null ? void 0 : _a.length) ? h("table", { class: "lc-table" }, [
+  const typed = !!((_a = s.cookies) == null ? void 0 : _a.some((c) => c.type));
+  const cookies = ((_b = s.cookies) == null ? void 0 : _b.length) ? h("table", { class: "lc-table" }, [
     h("caption", { class: "lc-sr" }, [`${t.cookieName}: ${s.name}`]),
-    h("thead", {}, [h("tr", {}, [h("th", { scope: "col" }, [t.cookieName]), h("th", { scope: "col" }, [t.cookieDuration])])]),
-    h("tbody", {}, s.cookies.map((c) => h("tr", {}, [h("td", {}, [h("code", {}, [c.name])]), h("td", {}, [c.duration])])))
+    h("thead", {}, [h("tr", {}, [h("th", { scope: "col" }, [t.cookieName]), typed ? h("th", { scope: "col" }, [t.cookieType]) : null, h("th", { scope: "col" }, [t.cookieDuration])])]),
+    h("tbody", {}, s.cookies.map((c) => h("tr", {}, [h("td", {}, [h("code", {}, [c.name])]), typed ? h("td", {}, [t.storageTypes[c.type ?? "cookie"]]) : null, h("td", {}, [c.duration])])))
   ]) : null;
   return h("li", { class: "lc-svc", "data-legal-service": s.id }, [
     h("p", { class: "lc-svc-name" }, [s.name]),
@@ -552,7 +594,10 @@ function renderPrefs(ctx) {
     name: t.selfName,
     category: "necessary",
     purpose: t.selfPurpose,
-    cookies: [{ name: "legal_consent", duration: format(t.months, { n: String(ctx.maxAgeMonths) }) }]
+    cookies: [
+      { name: "legal_consent", duration: format(t.months, { n: String(ctx.maxAgeMonths) }), type: "cookie" },
+      { name: "legal-consent", duration: format(t.months, { n: String(ctx.maxAgeMonths) }), type: "localStorage" }
+    ]
   };
   const list = h("ul", { class: "lc-cats" });
   for (const c of ctx.categories) {
@@ -570,7 +615,7 @@ function renderPrefs(ctx) {
         ]),
         h("p", { id: d, class: "lc-cat-desc" }, [t.categories[c].description]),
         h("details", { class: "lc-details" }, [
-          h("summary", {}, [`${t.services} (${svcs.length})`]),
+          h("summary", {}, [`${t.services} (${svcs.length === 1 ? t.serviceCountOne : format(t.serviceCount, { n: String(svcs.length) })})`]),
           svcs.length ? h("ul", { class: "lc-svcs" }, svcs.map((s) => serviceItem(ctx, s))) : h("p", {}, [t.noServices])
         ])
       ])
@@ -581,22 +626,24 @@ function renderPrefs(ctx) {
   return themed(
     ctx,
     h("dialog", { class: "lc lc-prefs", "data-legal": "cookie-preferences", "aria-labelledby": title, "aria-describedby": desc }, [
-      h("div", { class: "lc-p-head" }, [ctx.brand === "sitoanorma" ? logo(32) : null, h("h2", { id: title, class: "lc-title", tabindex: "-1", "data-lc-focus": "" }, [t.prefsTitle]), closeButton(t.prefsClose, { "data-lc-dismiss": "" })]),
+      h("div", { class: "lc-p-head" }, [header(ctx, h("h2", { id: title, class: "lc-title", tabindex: "-1", "data-lc-focus": "" }, [t.prefsTitle])), closeButton(t.prefsClose, { "data-lc-dismiss": "" })]),
       h("div", { class: "lc-p-body" }, [descP, list]),
       h("div", { class: "lc-p-foot" }, [
         h("div", { class: "lc-actions" }, [btn("reject", t.reject), btn("accept", t.accept), btn("save", t.save)]),
-        ctx.credit ? h("p", { class: "lc-credit" }, [h("a", { href: CREDIT_URL }, [ctx.brand === "sitoanorma" ? t.creditBrand : t.credit])]) : null
+        ctx.credit ? h("p", { class: "lc-credit" }, [h("a", { href: ctx.creditHref }, [ctx.brand === "sitoanorma" ? t.creditBrand : t.credit])]) : null
       ])
     ])
   );
 }
-function renderReopen(ctx, position) {
+function renderReopen(ctx, position, label = true) {
+  const t = ctx.t.reopen;
   return themed(
     ctx,
-    h("button", { type: "button", class: "lc lc-reopen", "data-legal-action": "reopen", "data-lc-pos": position, "aria-haspopup": "dialog", hidden: true }, [
-      ctx.brand === "sitoanorma" ? logo(24) : icon(ICON_COOKIE),
-      h("span", {}, [ctx.t.reopen])
-    ])
+    h(
+      "button",
+      { type: "button", class: ["lc lc-reopen", ctx.brand === "sitoanorma" ? "lc-reopen-logo" : "", label ? "" : "lc-reopen-icon"].filter(Boolean).join(" "), "data-legal-action": "reopen", "data-lc-pos": position, "aria-haspopup": "dialog", title: label ? null : t, hidden: true },
+      [ctx.brand === "sitoanorma" ? logo(32) : icon(ICON_COOKIE), h("span", { class: label ? null : "lc-sr" }, [t])]
+    )
   );
 }
 function renderStatus() {
@@ -624,11 +671,60 @@ function renderPlaceholder(ctx, iframe, cats, serviceName) {
   return ph;
 }
 
+// src/options.ts
+var CREDIT_URL = "https://sitoanorma.it/?utm_source=banner&utm_medium=credit";
+var CREDIT_URL_PLAIN = "https://sitoanorma.it/";
+var DEFAULT_DARK_SELECTOR = "html.dark";
+function reopenSettings(config) {
+  const r = config.reopenButton;
+  if (r === false) return null;
+  const fallback = config.brand === "sitoanorma" ? "bottom-right" : "bottom-left";
+  if (r === "bottom-left" || r === "bottom-right") return { position: r, label: true };
+  if (r && typeof r === "object") {
+    const position = r.position === "bottom-left" || r.position === "bottom-right" ? r.position : fallback;
+    return { position, label: r.label !== false };
+  }
+  return { position: fallback, label: true };
+}
+function creditHref(config) {
+  if (config.creditUrl) return config.creditUrl;
+  return config.creditUtm === false ? CREDIT_URL_PLAIN : CREDIT_URL;
+}
+function pickCategories(configured, used) {
+  if (configured) return CATEGORIES.filter((c) => c === "necessary" || configured.includes(c));
+  const u = new Set(used);
+  return CATEGORIES.filter((c) => c === "necessary" || u.has(c));
+}
+function isDevHost(hostname) {
+  const h2 = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  return h2 === "localhost" || h2 === "127.0.0.1" || h2 === "::1" || h2.endsWith(".localhost") || h2.endsWith(".local");
+}
+function throttle(fn, ms, timer = { set: setTimeout, clear: clearTimeout }) {
+  let last = -Infinity;
+  let pending = null;
+  return () => {
+    const now = Date.now();
+    const wait = last + ms - now;
+    if (wait <= 0) {
+      if (pending) timer.clear(pending);
+      pending = null;
+      last = now;
+      fn();
+    } else if (!pending) {
+      pending = timer.set(() => {
+        pending = null;
+        last = Date.now();
+        fn();
+      }, wait);
+    }
+  };
+}
+
 // src/styles.css
-var styles_default = ':where(.lc){--lc-bg: #ffffff;--lc-fg: #1b1b1f;--lc-muted: #45464d;--lc-border: #80838c;--lc-surface: #f2f3f5;--lc-accent: #1d4ed8;--lc-accent-hover: #1e3a9e;--lc-accent-fg: #ffffff;--lc-link: #1d4ed8;--lc-focus: #1d4ed8;--lc-overlay: rgba(15, 17, 21, .6);--lc-radius: .75rem;--lc-btn-radius: .5rem;--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .25);--lc-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;--lc-z: 2147483000}:where(.lc[data-lc-theme=dark]){--lc-bg: #1c1e23;--lc-fg: #f1f2f4;--lc-muted: #c5c8cf;--lc-border: #8a8f99;--lc-surface: #272a31;--lc-accent: #9bbcff;--lc-accent-hover: #c0d4ff;--lc-accent-fg: #0b1530;--lc-link: #a9c4ff;--lc-focus: #a9c4ff;--lc-overlay: rgba(0, 0, 0, .72);--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .6)}@media(prefers-color-scheme:dark){:where(.lc:not([data-lc-theme=light])){--lc-bg: #1c1e23;--lc-fg: #f1f2f4;--lc-muted: #c5c8cf;--lc-border: #8a8f99;--lc-surface: #272a31;--lc-accent: #9bbcff;--lc-accent-hover: #c0d4ff;--lc-accent-fg: #0b1530;--lc-link: #a9c4ff;--lc-focus: #a9c4ff;--lc-overlay: rgba(0, 0, 0, .72);--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .6)}}.lc,.lc *,.lc *:before,.lc *:after{box-sizing:border-box}.lc{font-family:var(--lc-font);font-size:max(1rem,16px);font-weight:400;line-height:1.5;color:var(--lc-fg);text-align:left;letter-spacing:normal;text-transform:none;word-break:normal;overflow-wrap:anywhere}.lc[hidden],.lc [hidden]{display:none!important}.lc h2{font-size:1.125em;font-weight:700;line-height:1.3;margin:0 0 .5em;color:inherit}.lc p{margin:0 0 .75em}.lc a{color:var(--lc-link);text-decoration:underline;text-underline-offset:.15em}.lc a:hover{text-decoration-thickness:2px}.lc button{font:inherit;margin:0}.lc :focus-visible,.lc:focus-visible{outline:3px solid var(--lc-focus);outline-offset:2px}.lc [tabindex="-1"]:focus,.lc[tabindex="-1"]:focus{outline:none}.lc-sr{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}.lc-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}.lc-btn{flex:1 1 10rem;min-height:2.75rem;padding:.5rem 1rem;border:2px solid var(--lc-accent);border-radius:var(--lc-btn-radius);font-weight:600;line-height:1.25;text-align:center;cursor:pointer}.lc-btn-main{background:var(--lc-accent);color:var(--lc-accent-fg)}.lc-btn-main:hover{background:var(--lc-accent-hover);border-color:var(--lc-accent-hover)}.lc-btn-alt{background:transparent;color:var(--lc-fg);border-color:var(--lc-fg)}.lc-btn-alt:hover{background:var(--lc-surface)}.lc-x{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;padding:0;border:0;border-radius:var(--lc-btn-radius);background:transparent;color:var(--lc-fg);cursor:pointer}.lc-x:hover{background:var(--lc-surface)}.lc-banner{position:fixed;z-index:var(--lc-z);left:1rem;right:1rem;bottom:1rem;max-width:60rem;margin:0 auto;max-height:calc(100vh - 2rem);overflow:auto;padding:1.25rem;background:var(--lc-bg);border:1px solid var(--lc-border);border-radius:var(--lc-radius);box-shadow:var(--lc-shadow)}@supports (max-height: 100dvh){.lc-banner{max-height:calc(100dvh - 2rem)}}.lc-banner .lc-title{padding-right:2.75rem}.lc-banner .lc-x{position:absolute;top:.5rem;right:.5rem}.lc-desc,.lc-cat-desc{color:var(--lc-muted)}.lc-links{margin:0}.lc-prefs{width:min(42rem,calc(100% - 1rem));max-width:none;max-height:calc(100% - 1rem);margin:auto;padding:0;overflow:auto;background:var(--lc-bg);border:1px solid var(--lc-border);border-radius:var(--lc-radius);box-shadow:var(--lc-shadow)}.lc-prefs::backdrop{background:#0f111599;background:var(--lc-overlay, rgba(15, 17, 21, .6))}.lc-p-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem .75rem .75rem 1.25rem;border-bottom:1px solid var(--lc-border)}.lc-p-head .lc-title{margin:0}.lc-p-body{padding:1rem 1.25rem}.lc-p-foot{padding:0 1.25rem 1rem;border-top:1px solid var(--lc-border)}@media(min-height:34rem){.lc-prefs[open]{display:flex;flex-direction:column;overflow:hidden}.lc-p-body{flex:1 1 auto;overflow:auto}}.lc-cats,.lc-svcs{list-style:none;margin:0;padding:0}.lc-cat{padding:.875rem 0;border-top:1px solid var(--lc-border)}.lc-cat:first-child{border-top:0}.lc-cat-head{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}.lc-cat-head input{flex:none;width:1.5rem;height:1.5rem;margin:0;accent-color:var(--lc-accent);cursor:pointer}.lc-cat-head input:disabled{cursor:not-allowed}.lc-cat-label{flex:1 1 auto;font-weight:600;cursor:pointer}.lc-badge{font-size:.875em;color:var(--lc-muted)}.lc-cat-desc{margin:.375rem 0 .375rem 2.25rem}.lc-details{margin-left:2.25rem}.lc-details summary{cursor:pointer;color:var(--lc-link);text-decoration:underline;text-underline-offset:.15em;padding:.25rem 0}.lc-svc{margin-top:.75rem;padding:.75rem;background:var(--lc-surface);border-radius:var(--lc-btn-radius)}.lc-svc-name{font-weight:600;margin-bottom:.25em}.lc-dl{margin:0 0 .5em}.lc-dl dt{font-weight:600;font-size:.875em}.lc-dl dd{margin:0 0 .25em}.lc-table{width:100%;border-collapse:collapse;margin:0 0 .5em;font-size:.875em}.lc-table th,.lc-table td{text-align:left;padding:.25em .5em .25em 0;border-bottom:1px solid var(--lc-border);vertical-align:top}.lc-table code{font-family:ui-monospace,Consolas,monospace;font-size:1em}.lc-credit{margin:.75rem 0 0;font-size:.875em;text-align:center}.lc-reopen{position:fixed;z-index:calc(var(--lc-z) - 1);bottom:1rem;left:1rem;display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;padding:.5rem .875rem;background:var(--lc-bg);color:var(--lc-fg);border:1px solid var(--lc-border);border-radius:999px;box-shadow:var(--lc-shadow);font-size:.875rem;font-weight:600;line-height:1.2;cursor:pointer}.lc-reopen[data-lc-pos=bottom-right]{left:auto;right:1rem}.lc-reopen svg{flex:none}.lc-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;max-width:100%;min-height:10rem;padding:1.25rem;margin:0 0 1rem;text-align:center;background:var(--lc-surface);border:1px dashed var(--lc-border);border-radius:var(--lc-radius)}.lc-ph p{margin:0;max-width:36rem}.lc-ph .lc-actions{justify-content:center;margin-top:.75rem}.lc-ph .lc-btn{flex:0 1 auto}@media(max-width:30rem){.lc-banner{left:.5rem;right:.5rem;bottom:.5rem;padding:1rem;max-height:calc(100vh - 1rem)}.lc-btn{flex-basis:100%}.lc-cat-desc,.lc-details{margin-left:0}.lc-p-head{padding-left:1rem}.lc-p-body{padding:.75rem 1rem}.lc-p-foot{padding:0 1rem .75rem}}@media(prefers-reduced-motion:no-preference){.lc-banner:not([hidden]){animation:lc-in .2s ease-out}.lc-btn,.lc-x,.lc-reopen{transition:background-color .15s,border-color .15s}}@keyframes lc-in{0%{opacity:0;transform:translateY(.75rem)}}@media(forced-colors:active){.lc-btn,.lc-reopen,.lc-banner,.lc-prefs{border:2px solid ButtonText}}@media print{.lc-banner,.lc-reopen{display:none!important}}.lc-head{display:flex;align-items:center;gap:.75rem;margin:0 0 .5em}.lc-head .lc-title{margin:0}.lc-logo{flex:none;display:block}.lc-p-head .lc-logo{margin-right:-.25rem}.lc-p-head .lc-title{flex:1 1 auto}:where(.lc[data-lc-brand=sitoanorma]){--lc-bg: #ffffff;--lc-fg: #0b1f4d;--lc-muted: #5c6f82;--lc-border: #d5dce6;--lc-surface: #f2f6fe;--lc-accent: #1a56db;--lc-accent-hover: #0b1f4d;--lc-accent-fg: #ffffff;--lc-link: #1a56db;--lc-focus: #1a56db;--lc-overlay: rgba(11, 31, 77, .55);--lc-radius: 1rem;--lc-btn-radius: .625rem;--lc-shadow: 0 .25rem .75rem rgba(11, 31, 77, .08), 0 1.25rem 3rem rgba(11, 31, 77, .16);--lc-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif}:where(.lc[data-lc-brand=sitoanorma][data-lc-theme=dark]){--lc-bg: #0f1d3d;--lc-fg: #f2f6fe;--lc-muted: #b9c6da;--lc-border: #3a4d75;--lc-surface: #17284f;--lc-accent: #8fb0f7;--lc-accent-hover: #c3d4fb;--lc-accent-fg: #0b1f4d;--lc-link: #a9c3fa;--lc-focus: #a9c3fa;--lc-overlay: rgba(3, 8, 20, .72);--lc-shadow: 0 1.25rem 3rem rgba(0, 0, 0, .55)}@media(prefers-color-scheme:dark){:where(.lc[data-lc-brand=sitoanorma]:not([data-lc-theme=light])){--lc-bg: #0f1d3d;--lc-fg: #f2f6fe;--lc-muted: #b9c6da;--lc-border: #3a4d75;--lc-surface: #17284f;--lc-accent: #8fb0f7;--lc-accent-hover: #c3d4fb;--lc-accent-fg: #0b1f4d;--lc-link: #a9c3fa;--lc-focus: #a9c3fa;--lc-overlay: rgba(3, 8, 20, .72);--lc-shadow: 0 1.25rem 3rem rgba(0, 0, 0, .55)}}.lc[data-lc-brand=sitoanorma].lc-banner{padding:1.5rem;border-top:4px solid var(--lc-accent)}.lc[data-lc-brand=sitoanorma] .lc-title{font-weight:600;letter-spacing:-.01em}.lc[data-lc-brand=sitoanorma] .lc-p-head,.lc[data-lc-brand=sitoanorma] .lc-p-foot{background:var(--lc-surface)}.lc[data-lc-brand=sitoanorma] .lc-cat{padding:1rem 0}.lc[data-lc-brand=sitoanorma] .lc-btn-alt{border-color:var(--lc-accent);color:var(--lc-link)}.lc[data-lc-brand=sitoanorma] .lc-credit a{color:var(--lc-muted);text-decoration-color:currentColor}.lc[data-lc-brand=sitoanorma].lc-reopen{padding:.25rem .875rem .25rem .3125rem;border-color:var(--lc-border)}.lc[data-lc-brand=sitoanorma].lc-reopen .lc-logo{width:2rem;height:2rem}.lc[data-lc-brand=sitoanorma].lc-reopen:hover{background:var(--lc-surface)}@media(forced-colors:active){.lc-logo-bg{fill:CanvasText}.lc-logo g{stroke:Canvas}}';
+var styles_default = ':where(.lc){--lc-bg: #ffffff;--lc-fg: #1b1b1f;--lc-muted: #45464d;--lc-border: #80838c;--lc-surface: #f2f3f5;--lc-accent: #1d4ed8;--lc-accent-hover: #1e3a9e;--lc-accent-fg: #ffffff;--lc-link: #1d4ed8;--lc-focus: #1d4ed8;--lc-overlay: rgba(15, 17, 21, .6);--lc-radius: .75rem;--lc-btn-radius: .5rem;--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .25);--lc-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;--lc-z: 2147483000;--lc-duration: .2s;--lc-ease: cubic-bezier(.2, .8, .2, 1);--lc-brand-name-color: var(--lc-muted);--lc-brand-name-size: .8125rem;--lc-reopen-size: 3rem}:where(.lc[data-lc-theme=dark]){--lc-bg: #1c1e23;--lc-fg: #f1f2f4;--lc-muted: #c5c8cf;--lc-border: #8a8f99;--lc-surface: #272a31;--lc-accent: #9bbcff;--lc-accent-hover: #c0d4ff;--lc-accent-fg: #0b1530;--lc-link: #a9c4ff;--lc-focus: #a9c4ff;--lc-overlay: rgba(0, 0, 0, .72);--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .6)}@media(prefers-color-scheme:dark){:where(.lc:not([data-lc-theme=light])){--lc-bg: #1c1e23;--lc-fg: #f1f2f4;--lc-muted: #c5c8cf;--lc-border: #8a8f99;--lc-surface: #272a31;--lc-accent: #9bbcff;--lc-accent-hover: #c0d4ff;--lc-accent-fg: #0b1530;--lc-link: #a9c4ff;--lc-focus: #a9c4ff;--lc-overlay: rgba(0, 0, 0, .72);--lc-shadow: 0 .5rem 2rem rgba(0, 0, 0, .6)}}.lc,.lc *,.lc *:before,.lc *:after{box-sizing:border-box}.lc{font-family:var(--lc-font);font-size:max(1rem,16px);font-weight:400;line-height:1.5;color:var(--lc-fg);text-align:left;letter-spacing:normal;text-transform:none;word-break:normal;overflow-wrap:anywhere}.lc[hidden],.lc [hidden]{display:none!important}.lc h2{font-size:1.125em;font-weight:700;line-height:1.3;margin:0 0 .5em;color:inherit}.lc p{margin:0 0 .75em}.lc a{color:var(--lc-link);text-decoration:underline;text-underline-offset:.15em}.lc a:hover{text-decoration-thickness:2px}.lc button{font:inherit;margin:0}.lc :focus-visible,:where(.lc):focus-visible{outline:3px solid var(--lc-focus);outline-offset:2px}.lc [tabindex="-1"]:focus,:where(.lc[tabindex="-1"]):focus{outline:none}.lc-sr{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}.lc-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}.lc-btn{flex:1 1 10rem;min-height:2.75rem;padding:.5rem 1rem;border:2px solid var(--lc-accent);border-radius:var(--lc-btn-radius);font-weight:600;line-height:1.25;text-align:center;cursor:pointer}.lc-btn-main{background:var(--lc-accent);color:var(--lc-accent-fg)}.lc-btn-main:hover{background:var(--lc-accent-hover);border-color:var(--lc-accent-hover)}.lc-btn-alt{background:transparent;color:var(--lc-fg);border-color:var(--lc-fg)}.lc-btn-alt:hover{background:var(--lc-surface)}.lc-x{display:inline-flex;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;padding:0;border:0;border-radius:var(--lc-btn-radius);background:transparent;color:var(--lc-fg);cursor:pointer}.lc-x:hover{background:var(--lc-surface)}.lc-head{display:flex;align-items:center;gap:.75rem;min-width:0;margin:0 0 .5em}.lc-head-text{display:flex;flex-direction:column;min-width:0}.lc-head .lc-title{margin:0}.lc-brand-name{display:block;font-size:var(--lc-brand-name-size);font-weight:500;line-height:1.25;letter-spacing:.02em;color:var(--lc-brand-name-color)}.lc-logo{flex:none;display:block}.lc-head .lc-logo{width:2rem;height:2rem}.lc-head-2 .lc-logo{width:calc(var(--lc-brand-name-size) * 1.25 + 1.125em * 1.3);height:calc(var(--lc-brand-name-size) * 1.25 + 1.125em * 1.3)}.lc-banner{position:fixed;z-index:var(--lc-z);left:1rem;right:1rem;bottom:1rem;max-width:60rem;margin:0 auto;max-height:calc(100vh - 2rem);overflow:auto;padding:1.25rem;background:var(--lc-bg);border:1px solid var(--lc-border);border-radius:var(--lc-radius);box-shadow:var(--lc-shadow)}@supports (max-height: 100dvh){.lc-banner{max-height:calc(100dvh - 2rem)}}.lc-banner .lc-head{padding-right:2.75rem}.lc-banner .lc-x{position:absolute;top:.5rem;right:.5rem}.lc-desc,.lc-cat-desc{color:var(--lc-muted)}.lc-links{margin:0}.lc-prefs{width:min(42rem,calc(100% - 1rem));max-width:none;max-height:calc(100% - 1rem);margin:auto;padding:0;overflow:auto;color:var(--lc-fg);background:var(--lc-bg);border:1px solid var(--lc-border);border-radius:var(--lc-radius);box-shadow:var(--lc-shadow)}.lc-prefs::backdrop{background:#0f111599;background:var(--lc-overlay, rgba(15, 17, 21, .6))}.lc-p-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem .75rem .75rem 1.25rem;border-bottom:1px solid var(--lc-border)}.lc-p-head .lc-head{flex:1 1 auto;margin:0}.lc-p-body{padding:1rem 1.25rem}.lc-p-foot{padding:0 1.25rem 1rem;border-top:1px solid var(--lc-border)}@media(min-height:34rem){.lc-prefs:where([open]){display:flex;flex-direction:column;overflow:hidden}.lc-p-body{flex:1 1 auto;overflow:auto}}.lc-cats,.lc-svcs{list-style:none;margin:0;padding:0}.lc-cat{padding:.875rem 0;border-top:1px solid var(--lc-border)}.lc-cat:first-child{border-top:0}.lc-cat-head{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}.lc-cat-head input{flex:none;width:1.5rem;height:1.5rem;margin:0;accent-color:var(--lc-accent);cursor:pointer}.lc-cat-head input:disabled{cursor:not-allowed}.lc-cat-label{flex:1 1 auto;font-weight:600;cursor:pointer}.lc-badge{font-size:.875em;color:var(--lc-muted)}.lc-cat-desc{margin:.375rem 0 .375rem 2.25rem}.lc-details{margin-left:2.25rem}.lc-details summary{cursor:pointer;color:var(--lc-link);text-decoration:underline;text-underline-offset:.15em;padding:.25rem 0}.lc-svc{margin-top:.75rem;padding:.75rem;background:var(--lc-surface);border-radius:var(--lc-btn-radius)}.lc-svc-name{font-weight:600;margin-bottom:.25em}.lc-dl{margin:0 0 .5em}.lc-dl dt{font-weight:600;font-size:.875em}.lc-dl dd{margin:0 0 .25em}.lc-table{width:100%;border-collapse:collapse;margin:0 0 .5em;font-size:.875em}.lc-table th,.lc-table td{text-align:left;padding:.25em .5em .25em 0;border-bottom:1px solid var(--lc-border);vertical-align:top}.lc-table code{font-family:ui-monospace,Consolas,monospace;font-size:1em}.lc-credit{margin:.75rem 0 0;font-size:.875em;text-align:center}.lc-credit a{color:var(--lc-muted);text-decoration-color:currentColor}.lc-reopen{position:fixed;z-index:calc(var(--lc-z) - 1);bottom:1rem;left:1rem;display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;padding:.5rem .875rem;background:var(--lc-bg);color:var(--lc-fg);border:1px solid var(--lc-border);border-radius:999px;box-shadow:var(--lc-shadow);font-size:.875rem;font-weight:600;line-height:1.2;cursor:pointer}.lc-reopen:where([data-lc-pos=bottom-right]){left:auto;right:1rem}.lc-reopen:where([data-lc-hidden]){visibility:hidden;opacity:0;pointer-events:none}.lc-reopen svg{flex:none}.lc-reopen:where(:hover){background:var(--lc-surface)}.lc-reopen .lc-logo{width:2rem;height:2rem}.lc-reopen:where(.lc-reopen-logo){padding:.25rem .875rem .25rem .3125rem}.lc-reopen-icon{justify-content:center;width:var(--lc-reopen-size);height:var(--lc-reopen-size);min-height:0;padding:0}.lc-reopen-icon:where(.lc-reopen-logo){padding:0;border:0;background:transparent;overflow:hidden;border-radius:calc(var(--lc-reopen-size) * 10 / 48)}.lc-reopen-icon .lc-logo{width:100%;height:100%}.lc-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;max-width:100%;min-height:10rem;padding:1.25rem;margin:0 0 1rem;text-align:center;background:var(--lc-surface);border:1px dashed var(--lc-border);border-radius:var(--lc-radius)}.lc-ph p{margin:0;max-width:36rem}.lc-ph .lc-actions{justify-content:center;margin-top:.75rem}.lc-ph .lc-btn{flex:0 1 auto}@media(max-width:30rem){.lc-banner{left:.5rem;right:.5rem;bottom:.5rem;padding:1rem;max-height:calc(100vh - 1rem)}.lc-btn{flex-basis:100%}.lc-cat-desc,.lc-details{margin-left:0}.lc-p-head{padding-left:1rem}.lc-p-body{padding:.75rem 1rem}.lc-p-foot{padding:0 1rem .75rem}}@media(prefers-reduced-motion:no-preference){.lc-banner:where(:not([hidden])){animation:lc-in var(--lc-duration) var(--lc-ease)}.lc-banner:where([data-lc-leaving]){animation:lc-out var(--lc-duration) var(--lc-ease) forwards}.lc-btn,.lc-x{transition:background-color var(--lc-duration) var(--lc-ease),border-color var(--lc-duration) var(--lc-ease),color var(--lc-duration) var(--lc-ease),transform var(--lc-duration) var(--lc-ease)}.lc-btn:active,.lc-x:active{transform:scale(.97)}.lc-reopen{transition:background-color var(--lc-duration) var(--lc-ease),transform var(--lc-duration) var(--lc-ease),opacity var(--lc-duration) var(--lc-ease),visibility var(--lc-duration)}.lc-reopen:where(:not([hidden])){animation:lc-pop calc(var(--lc-duration) * 1.5) var(--lc-ease)}.lc-reopen:where(:hover){transform:scale(1.05)}.lc-reopen:where(:active){transform:scale(.95)}:where(dialog).lc-prefs{opacity:0;transform:scale(.96);transition:opacity var(--lc-duration) var(--lc-ease),transform var(--lc-duration) var(--lc-ease);transition:opacity var(--lc-duration) var(--lc-ease),transform var(--lc-duration) var(--lc-ease),overlay var(--lc-duration) allow-discrete,display var(--lc-duration) allow-discrete}:where(dialog).lc-prefs:where([open]){opacity:1;transform:none}@starting-style{:where(dialog).lc-prefs:where([open]){opacity:0;transform:scale(.96)}}.lc-prefs::backdrop{opacity:0;transition:opacity var(--lc-duration) var(--lc-ease);transition:opacity var(--lc-duration) var(--lc-ease),overlay var(--lc-duration) allow-discrete,display var(--lc-duration) allow-discrete}.lc-prefs:where([open])::backdrop{opacity:1}@starting-style{.lc-prefs:where([open])::backdrop{opacity:0}}}@keyframes lc-in{0%{opacity:0;transform:translateY(.75rem)}}@keyframes lc-out{to{opacity:0;transform:translateY(.75rem)}}@keyframes lc-pop{0%{opacity:0;transform:scale(.8)}}@media(forced-colors:active){.lc-btn,.lc-reopen,.lc-banner,.lc-prefs{border:2px solid ButtonText}.lc-logo-bg{fill:CanvasText}.lc-logo g{stroke:Canvas}}@media print{.lc-banner,.lc-reopen{display:none!important}}';
 
 // src/consent.ts
-var VERSION = "0.18.5";
+var VERSION = "0.19.0";
 var NONE = {};
 function init(config = {}, scriptNonce) {
   var _a;
@@ -639,6 +735,11 @@ function init(config = {}, scriptNonce) {
   const t = getTexts(lang, config.texts);
   const maxAgeMonths = config.maxAgeMonths && config.maxAgeMonths > 0 ? config.maxAgeMonths : 6;
   const reloadOnRevoke = config.reloadOnRevoke !== false;
+  const debug = config.debug === true || isDevHost(location.hostname);
+  const motion = () => {
+    var _a2;
+    return !!((_a2 = w.matchMedia) == null ? void 0 : _a2.call(w, "(prefers-reduced-motion: no-preference)").matches);
+  };
   const gcm = config.googleConsentMode ? config.googleConsentMode === true ? {} : config.googleConsentMode : null;
   const pageDeclaration = () => {
     var _a2;
@@ -670,6 +771,9 @@ function init(config = {}, scriptNonce) {
   let bannerOpener = null;
   let prefsOpen = false;
   let resize = null;
+  let leaving = null;
+  let reopenForced = null;
+  let reopenWanted = false;
   const scrollPadding = doc.documentElement.style.scrollPaddingBottom;
   const granted = (cats) => !!state && cats.every((c) => isCategory(c) && state.categories[c]);
   const persist = (s) => {
@@ -687,11 +791,50 @@ function init(config = {}, scriptNonce) {
     for (const name of matchCookieNames(doc.cookie, patterns)) for (const d of cookieDomains(location.hostname)) doc.cookie = expiredCookieString(name, d);
   };
   const shownCategories = () => {
-    if (config.categories) return CATEGORIES.filter((c) => c === "necessary" || config.categories.includes(c));
     const used = new Set(services.map((s) => s.category));
     doc.querySelectorAll(BLOCKED_SELECTOR).forEach((el) => categoriesOf(el).forEach((c) => used.add(c)));
-    const cats = CATEGORIES.filter((c) => c !== "necessary" && used.has(c));
-    return ["necessary", ...cats.length ? cats : CATEGORIES.filter((c) => c !== "necessary")];
+    const cats = pickCategories(config.categories, used);
+    if (cats.length === 1 && debug) {
+      console.warn("[sitoanorma] nessuna categoria da chiedere: n\xE9 categories, n\xE9 servizi, n\xE9 elementi data-legal-category. Il banner non viene mostrato.");
+    }
+    return cats;
+  };
+  const nothingToAsk = () => !!ui && ui.categories.length < 2;
+  const darkSelector = config.darkSelector || DEFAULT_DARK_SELECTOR;
+  const classTheme = () => {
+    var _a2;
+    try {
+      return doc.documentElement.matches(darkSelector) || !!((_a2 = doc.body) == null ? void 0 : _a2.matches(darkSelector)) ? "dark" : "light";
+    } catch {
+      console.warn(`[sitoanorma] darkSelector non valido: ${darkSelector}`);
+      return "light";
+    }
+  };
+  const applyTheme = () => {
+    if (!ui) return;
+    const next = classTheme();
+    if (next === ui.theme) return;
+    ui.theme = next;
+    for (const el of [banner, prefs, reopen, ...Array.from(doc.querySelectorAll(".lc-ph"))]) if (el == null ? void 0 : el.hasAttribute("data-lc-theme")) el.setAttribute("data-lc-theme", next);
+  };
+  const updateReopen = () => {
+    if (!reopen) return;
+    reopen.hidden = !reopenWanted;
+    let hide = reopenForced;
+    if (hide === null && config.reopenHidden) {
+      try {
+        hide = !!config.reopenHidden();
+      } catch (e) {
+        console.error("[sitoanorma] reopenHidden", e);
+        hide = false;
+      }
+    }
+    if (hide) reopen.setAttribute("data-lc-hidden", "");
+    else reopen.removeAttribute("data-lc-hidden");
+  };
+  const showReopen = (v) => {
+    reopenWanted = v;
+    updateReopen();
   };
   const allOf = (v) => {
     const o = {};
@@ -703,8 +846,9 @@ function init(config = {}, scriptNonce) {
   };
   const showBanner = () => {
     if (!banner) return;
+    leaving == null ? void 0 : leaving();
     banner.hidden = false;
-    if (reopen) reopen.hidden = true;
+    showReopen(false);
     if (typeof ResizeObserver !== "undefined" && !resize) {
       resize = new ResizeObserver(setPadding);
       resize.observe(banner);
@@ -717,7 +861,26 @@ function init(config = {}, scriptNonce) {
     }
   };
   const hideBanner = () => {
-    if (banner) banner.hidden = true;
+    const b = banner;
+    if (b && !leaving) {
+      if (b.classList.contains("lc-banner") && isShown(b) && motion()) {
+        b.setAttribute("data-lc-leaving", "");
+        b.setAttribute("inert", "");
+        const finish = (hide) => {
+          clearTimeout(timer);
+          b.removeEventListener("animationend", onEnd);
+          b.removeAttribute("data-lc-leaving");
+          b.removeAttribute("inert");
+          leaving = null;
+          if (hide) b.hidden = true;
+        };
+        const onEnd = (e) => e.target === b && finish(true);
+        b.addEventListener("animationend", onEnd);
+        const ms = parseFloat(getComputedStyle(b).animationDuration) * 1e3;
+        const timer = setTimeout(() => finish(true), (Number.isFinite(ms) ? ms : 0) + 100);
+        leaving = () => finish(false);
+      } else b.hidden = true;
+    }
     resize == null ? void 0 : resize.disconnect();
     resize = null;
     doc.documentElement.style.scrollPaddingBottom = scrollPadding;
@@ -808,8 +971,16 @@ function init(config = {}, scriptNonce) {
       console.error("[sitoanorma] registro", e);
     }
   };
-  const choose = (cats, keepFocus = false) => {
+  const emitConsent = (st) => {
     var _a2;
+    doc.dispatchEvent(new CustomEvent("legal:consent", { detail: st }));
+    try {
+      (_a2 = config.onConsent) == null ? void 0 : _a2.call(config, st);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+  const choose = (cats, keepFocus = false) => {
     const prev = state;
     const next = createState(cats, policy);
     state = next;
@@ -819,20 +990,15 @@ function init(config = {}, scriptNonce) {
     const restore = keepFocus ? null : opener ?? bannerOpener;
     closePrefs(false);
     hideBanner();
-    if (reopen) reopen.hidden = false;
+    showReopen(true);
     if (gcm) consentUpdate(w, next.categories);
     blocker == null ? void 0 : blocker.scan();
     if (status) {
       status.textContent = "";
       setTimeout(() => status && (status.textContent = t.saved), 50);
     }
-    doc.dispatchEvent(new CustomEvent("legal:consent", { detail: next }));
     sendRecord(next);
-    try {
-      (_a2 = config.onConsent) == null ? void 0 : _a2.call(config, next);
-    } catch (e) {
-      console.error(e);
-    }
+    emitConsent(next);
     if (restore instanceof HTMLElement && restore !== doc.body && isShown(restore)) restore.focus();
     opener = null;
     bannerOpener = null;
@@ -894,6 +1060,7 @@ function init(config = {}, scriptNonce) {
     if (!policy) console.warn("[sitoanorma] manca policyVersion: senza versione la scelta non viene richiesta quando cambia la cookie policy.");
     if (!config.cookiePolicyUrl && config.render !== "never") console.warn("[sitoanorma] manca cookiePolicyUrl: il primo livello deve avere il link alla cookie policy.");
     if (!doc.querySelector('meta[name="legal-standard"]')) doc.head.append(h("meta", { name: "legal-standard", content: STANDARD_VERSION }));
+    const theme = config.theme ?? "auto";
     ui = {
       t,
       categories: shownCategories(),
@@ -901,15 +1068,17 @@ function init(config = {}, scriptNonce) {
       cookiePolicyUrl: config.cookiePolicyUrl,
       privacyPolicyUrl: config.privacyPolicyUrl,
       credit: config.credit !== false,
+      creditHref: creditHref(config),
       brand: config.brand ?? "none",
-      theme: config.theme ?? "auto",
+      brandName: config.brandName !== false,
+      theme: theme === "class" ? classTheme() : theme,
       maxAgeMonths
     };
     if (config.injectCss !== false && !doc.querySelector("style[data-legal-consent]")) {
       const style = h("style", { "data-legal-consent": "" }, [styles_default]);
       const nonce = config.nonce ?? scriptNonce;
       if (nonce) style.nonce = nonce;
-      doc.head.append(style);
+      doc.head.prepend(style);
     }
     banner = doc.querySelector('[data-legal="cookie-banner"]');
     prefs = doc.querySelector('[data-legal="cookie-preferences"]');
@@ -923,9 +1092,20 @@ function init(config = {}, scriptNonce) {
       doc.body.append(prefs);
     }
     if (prefs instanceof HTMLDialogElement) prefs.addEventListener("close", () => !prefs.open && afterPrefsClosed(true));
-    if (config.reopenButton !== false && draw) {
-      reopen = renderReopen(ui, config.reopenButton ?? (config.brand === "sitoanorma" ? "bottom-right" : "bottom-left"));
+    const ro = reopenSettings(config);
+    if (ro && draw && !nothingToAsk()) {
+      reopen = renderReopen(ui, ro.position, ro.label);
       doc.body.prepend(reopen);
+      if (config.reopenHidden) {
+        const check = throttle(updateReopen, 150);
+        w.addEventListener("scroll", check, { passive: true });
+        w.addEventListener("resize", check, { passive: true });
+      }
+    }
+    if (theme === "class" && typeof MutationObserver !== "undefined") {
+      const mo = new MutationObserver(applyTheme);
+      mo.observe(doc.documentElement, { attributes: true });
+      if (doc.body) mo.observe(doc.body, { attributes: true });
     }
     status = renderStatus();
     doc.body.append(status);
@@ -942,10 +1122,13 @@ function init(config = {}, scriptNonce) {
     });
     blocker.scan();
     blocker.observe();
-    if (state) {
-      hideBanner();
-      if (reopen) reopen.hidden = false;
+    if (state || nothingToAsk()) {
+      if (banner) banner.hidden = true;
+      showReopen(!!state);
     } else showBanner();
+    const loaded = state;
+    if (loaded && config.emitOnLoad) emitConsent({ ...loaded, categories: { ...loaded.categories } });
+    queueMicrotask(() => doc.dispatchEvent(new CustomEvent("legal:ready", { detail: api.get() })));
   };
   const api = {
     __lc: true,
@@ -966,7 +1149,11 @@ function init(config = {}, scriptNonce) {
       showBanner();
     },
     open: () => openPrefs(doc.activeElement),
-    has: (c) => !!state && !!state.categories[c]
+    has: (c) => !!state && !!state.categories[c],
+    setReopenHidden: (hidden) => {
+      reopenForced = hidden;
+      updateReopen();
+    }
   };
   w.legalConsent = api;
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", setup, { once: true });
@@ -987,6 +1174,7 @@ export {
   DICTIONARIES,
   VERSION,
   buildDeclaration,
+  consentDefaultSnippet,
   init2 as init,
   parseDeclaration
 };

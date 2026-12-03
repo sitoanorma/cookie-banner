@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo: tutte le combinazioni</title>
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    main { max-width: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); gap: 1rem; }
+    .grid.small { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+    figure { margin: 0; }
+    figcaption { font: 0.8125rem/1.4 ui-monospace, Consolas, monospace; margin-bottom: 0.25rem; }
+    iframe { width: 100%; height: 22rem; border: 1px solid #999; }
+    .grid.prefs iframe { height: 34rem; }
+    .grid.small iframe { height: 8rem; }
+  </style>
+</head>
+<body>
+  <main id="main">
+    <h1>Tutte le combinazioni</h1>
+    <p>Brand × tema × intestazione (banner e preferenze), brand × posizione × solo icona (pulsante di riapertura).
+      Ogni riquadro è <a href="combo.html">combo.html</a> con i parametri nella didascalia.</p>
+    <h2>Banner</h2>
+    <div class="grid" id="banner"></div>
+    <h2>Preferenze</h2>
+    <div class="grid prefs" id="prefs"></div>
+    <h2>Pulsante di riapertura</h2>
+    <div class="grid small" id="reopen"></div>
+  </main>
+  <script>
+    var heads = [{ brand: 'sitoanorma' }, { brand: 'sitoanorma', brandName: '0' }, { brand: 'none' }];
+    var themes = [{ theme: 'light' }, { theme: 'dark' }, { theme: 'class', dark: '1' }];
+    function add(id, params) {
+      var qs = new URLSearchParams(params).toString();
+      var f = document.createElement('figure');
+      var c = document.createElement('figcaption');
+      c.textContent = qs.replace(/&/g, ' ');
+      var i = document.createElement('iframe');
+      i.src = 'combo.html?' + qs;
+      i.title = 'Combinazione ' + qs;
+      i.loading = 'lazy';
+      f.append(c, i);
+      document.getElementById(id).append(f);
+    }
+    heads.forEach(function (h) {
+      themes.forEach(function (t) {
+        add('banner', Object.assign({ view: 'banner' }, h, t));
+        add('prefs', Object.assign({ view: 'prefs' }, h, t));
+      });
+    });
+    ['sitoanorma', 'none'].forEach(function (brand) {
+      ['bottom-left', 'bottom-right'].forEach(function (pos) {
+        ['1', '0'].forEach(function (label) {
+          ['light', 'dark'].forEach(function (theme) {
+            add('reopen', { view: 'reopen', brand: brand, reopen: pos, label: label, theme: theme });
+          });
+        });
+      });
+    });
+  </script>
+</body>
+</html>

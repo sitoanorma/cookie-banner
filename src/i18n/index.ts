@@ -12,10 +12,10 @@ export function pickLang(lang: string | undefined, docLang: string | undefined):
 
 export function getTexts(lang: string, overrides: Config['texts'] = {}): Texts {
   const base = DICTIONARIES[lang] ?? it;
-  const { categories, purposes, ...rest } = overrides ?? {};
+  const { categories, purposes, storageTypes, ...rest } = overrides ?? {};
   const cats = { ...base.categories };
   for (const k of Object.keys(categories ?? {}) as Category[]) cats[k] = { ...base.categories[k], ...categories![k] };
-  return { ...base, ...rest, categories: cats, purposes: { ...base.purposes, ...purposes } } as Texts;
+  return { ...base, ...rest, categories: cats, purposes: { ...base.purposes, ...purposes }, storageTypes: { ...base.storageTypes, ...storageTypes } } as Texts;
 }
 
 /** Sostituisce {nome} con i valori; i segnaposto sconosciuti restano come sono. */

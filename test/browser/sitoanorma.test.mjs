@@ -1,4 +1,4 @@
-// Build brandizzata SitoANorma: tema, logo, credito con UTM, reopen in basso a destra o a sinistra, accessibilità e registro dei consensi.
+// Build brandizzata SitoANorma: logo, nome, credito con UTM, reopen in basso a destra o a sinistra, accessibilità e registro dei consensi.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, newPage, settle, axe } from './helpers.mjs';
@@ -31,7 +31,7 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-test('sitoanorma: logo, tema, credito con UTM e reopen in basso a destra', async () => {
+test('sitoanorma: logo, nome, credito con UTM e reopen in basso a destra', async () => {
   const { page, context } = await newPage(env, '/demo/sitoanorma.html');
   await settle(page);
   assert.equal(await page.getAttribute(banner, 'data-lc-brand'), 'sitoanorma');
@@ -41,7 +41,8 @@ test('sitoanorma: logo, tema, credito con UTM e reopen in basso a destra', async
   assert.equal(await page.locator('.lc-reopen .lc-logo').count(), 1);
   assert.equal(await page.getAttribute(`${prefs} .lc-credit a`, 'href'), 'https://sitoanorma.it/?utm_source=banner&utm_medium=credit');
   assert.equal((await page.textContent(`${prefs} .lc-credit`)).trim(), 'Banner di SitoANorma');
-  assert.match(await page.$eval(banner, (e) => getComputedStyle(e).fontFamily), /IBM Plex Sans/);
+  // il brand non impone più il font: resta quello di --lc-font
+  assert.doesNotMatch(await page.$eval(banner, (e) => getComputedStyle(e).fontFamily), /IBM Plex Sans/);
   await context.close();
 });
 

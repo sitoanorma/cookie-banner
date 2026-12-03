@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Combinazione del banner</title>
+  <!--
+    Una combinazione per pagina, dai parametri dell'indirizzo:
+      brand=sitoanorma|none  theme=auto|light|dark|class  dark=1 (con theme=class)  brandName=0
+      reopen=bottom-left|bottom-right  label=0 (solo icona)  view=banner|prefs|reopen
+  -->
+  <style>
+    body { font: 1rem/1.6 system-ui, sans-serif; margin: 0; padding: 1rem; min-height: 100vh; box-sizing: border-box; color: #1b1b1f; background: #f6f7f9; }
+    html.dark body { color: #eee; background: #111318; }
+    @media (prefers-color-scheme: dark) { html:not(.light-page) body { color: #eee; background: #111318; } }
+    .tag { font: 0.75rem/1.4 ui-monospace, Consolas, monospace; margin: 0; }
+  </style>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (q.get('dark') === '1') document.documentElement.classList.add('dark');
+      if (q.get('theme') === 'light' || (q.get('theme') === 'class' && q.get('dark') !== '1')) document.documentElement.classList.add('light-page');
+      if (q.get('view') === 'reopen') {
+        // Scelta già fatta: compare solo il pulsante di riapertura.
+        var s = { v: '0.1', id: 'demo', at: new Date().toISOString(), policy: '2026-11-01', categories: { necessary: true, preferences: false, analytics: false, marketing: false } };
+        try { localStorage.setItem('legal-consent', JSON.stringify(s)); } catch (e) {}
+      }
+    })();
+  </script>
+  <script type="module">
+    import { init } from '/dist/cookie-banner.esm.js';
+    const q = new URLSearchParams(location.search);
+    const view = q.get('view') || 'banner';
+    document.addEventListener('legal:ready', () => { if (view === 'prefs') window.legalConsent.open(); });
+    init({
+      // Le altre viste usano un'altra versione della policy: la scelta salvata dalla vista "reopen" non vale per loro.
+      policyVersion: view === 'reopen' ? '2026-11-01' : 'demo-' + view,
+      cookiePolicyUrl: '/demo/cookie-policy.html',
+      privacyPolicyUrl: '/demo/privacy.html',
+      brand: q.get('brand') || 'sitoanorma',
+      brandName: q.get('brandName') !== '0',
+      theme: q.get('theme') || 'auto',
+      reopenButton: { position: q.get('reopen') || undefined, label: q.get('label') !== '0' },
+      autoFocus: false,
+      reloadOnRevoke: false,
+      services: [
+        { id: 'google-analytics', name: 'Google Analytics 4', category: 'analytics', provider: 'Google Ireland Ltd',
+          cookies: [{ name: '_ga', duration: '2 anni' }] },
+        { id: 'youtube', name: 'YouTube', category: 'marketing', provider: 'Google Ireland Ltd',
+          cookies: [{ name: 'YSC', duration: 'sessione' }, { name: 'yt-remote-device-id', duration: 'persistente', type: 'localStorage' }] }
+      ]
+    });
+  </script>
+</head>
+<body>
+  <p class="tag" id="tag"></p>
+  <script>document.getElementById('tag').textContent = location.search.slice(1).replace(/&/g, '  ');</script>
+</body>
+</html>

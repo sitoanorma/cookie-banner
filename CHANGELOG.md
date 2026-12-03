@@ -3,6 +3,61 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
+## [0.19.0] - 2026-12-03
+
+### Modifiche incompatibili
+
+- **Il brand non impone più il tema.** `brand: 'sitoanorma'` decide solo logo, nome «SitoANorma» nell'intestazione e
+  credito. Tolti dal brand la palette blu, il font IBM Plex Sans, la striscia blu sopra il banner, i pulsanti blu e gli
+  sfondi delle preferenze: l'aspetto dipende da `theme` e dalle variabili `--lc-*`, uguale per ogni brand. Per un
+  aspetto simile al precedente: `.lc { --lc-accent: #1a56db; --lc-accent-hover: #0b1f4d; --lc-fg: #0b1f4d; }`.
+- **CSS in testa all'`<head>` e specificità bassa.** Lo `<style>` inserito va all'inizio dell'`<head>` (prima andava in
+  fondo) e nessuna regola sull'elemento `.lc` supera la specificità di una classe: le regole del sito a parità di
+  specificità ora vincono. Chi usava `.lc.lc` o `!important` può toglierli; chi contava sul CSS del banner per
+  sovrascrivere regole del sito deve controllarle.
+- **Markup dell'intestazione.** Banner e preferenze hanno
+  `.lc-head > svg.lc-logo + .lc-head-text > (span.lc-brand-name + h2.lc-title)`; nelle preferenze `.lc-p-head`
+  contiene `.lc-head` e la X. Il titolo non è più figlio diretto di `.lc-head`.
+- **Categorie predefinite.** Senza `categories`, servizi o elementi `data-legal-category` il banner non propone più
+  tutte le categorie: chiede solo quelle trovate e, se non ne trova, non compare (né il pulsante di riapertura).
+- **Contatore delle preferenze.** Il sommario conta i servizi con il testo esplicito: «Servizi e cookie (2 servizi)».
+  La colonna «Cookie» si chiama «Cookie e storage».
+- **Uscita animata del banner.** Senza `prefers-reduced-motion: reduce`, dopo la scelta il banner resta visibile (inerte)
+  per la durata dell'animazione (200 ms) e poi diventa `hidden`.
+- Senza movimento ridotto il dialog delle preferenze parte da `opacity: 0` (animazione di apertura); un CSS del sito che lo
+  mostra in altro modo deve tenerne conto.
+
+### Aggiunto
+
+- Intestazione a due righe con il brand: logo alto quanto le due righe, «SitoANorma» piccolo sopra il titolo; il nome
+  del dialog resta solo il titolo. Opzione `brandName: false` per il solo logo. Variabili `--lc-brand-name-color`,
+  `--lc-brand-name-size`.
+- `reopenButton: { position, label: false }`: pulsante di riapertura solo logo (o icona), con il testo per i lettori di
+  schermo e nel `title`; il logo riempie il pulsante. Variabile `--lc-reopen-size`.
+- `reopenHidden: () => boolean`, rivalutata su scroll e resize, attributo `data-lc-hidden` e metodo
+  `legalConsent.setReopenHidden(true | false | null)`.
+- Animazioni con `--lc-duration` e `--lc-ease`, solo con `prefers-reduced-motion: no-preference`: entrata e uscita del
+  banner, apertura e chiusura delle preferenze con lo sfondo in dissolvenza, pressione dei pulsanti, ingresso del
+  pulsante di riapertura.
+- `theme: 'class'` con `darkSelector` (predefinito `html.dark`): il tema segue la classe del sito, anche quando cambia
+  senza ricaricare.
+- Evento `legal:ready` (sempre, con la scelta valida o `null`) e opzione `emitOnLoad`.
+- `consentDefaultSnippet(options)` nella build ESM; il banner non reinvia `consent default` se il `dataLayer` lo ha già.
+- `creditUrl` e `creditUtm: false` per il link del credito.
+- Campo `type` (`cookie`, `localStorage`, `sessionStorage`, `indexedDB`) per le voci di `cookies`, mostrato nella
+  colonna «Tipo». La voce del banner stesso elenca il cookie `legal_consent` e la chiave `legal-consent` in localStorage.
+- Opzione `debug` e avviso in console (su localhost o con `debug`) quando non c'è nessuna categoria da chiedere.
+- Tipi per gli export `./css`, `./min` e `./neutral` (niente errore ts2882 con `import '@sitoanorma/cookie-banner/css'`).
+- Demo `demo/combinazioni.html` (brand × tema × intestazione × pulsante) e `demo/combo.html`.
+- Workflow GitHub: `ci.yml` (typecheck, build, test unitari e nel browser) e `publish.yml` (pubblicazione su npm con
+  Trusted Publishing e provenance a ogni tag `v*`).
+
+### Modificato
+
+- README in italiano e in inglese riscritti e allineati: opzioni complete (anche `injectCss`, `nonce`, `categories`,
+  `render`, `reloadOnRevoke`, `autoFocus`, `credit`), aspetto e temi, pulsante di riapertura, animazioni, API ed eventi,
+  Consent Mode v2, esempi di integrazione per HTML statico, Astro, Next.js e GA4.
+
 ## [0.18.5] - 2026-12-03
 
 ### Modificato

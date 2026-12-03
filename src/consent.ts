@@ -24,9 +24,10 @@ import { consentDefault, consentUpdate } from './gcm.ts';
 import { BLOCKED_SELECTOR, Blocker, categoriesOf } from './blocker.ts';
 import { focusables, h, isShown } from './dom.ts';
 import { renderBanner, renderPlaceholder, renderPrefs, renderReopen, renderStatus, type UiContext } from './ui.ts';
+import { DEFAULT_DARK_SELECTOR, creditHref, isDevHost, pickCategories, reopenSettings, throttle } from './options.ts';
 import CSS from './styles.css';
 
-export const VERSION = '0.18.5';
+export const VERSION = '0.19.0';
 
 declare global {
   interface Window {
@@ -51,6 +52,8 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
   // TODO(LEGAL-REVIEW): rinnovo dopo 6 mesi (Linee guida cookie del Garante, 10 giugno 2021: la scelta non va riproposta prima di 6 mesi salvo
   // cambi delle condizioni). maxAgeMonths è configurabile: valori diversi da 6 vanno giustificati dal titolare.
   const reloadOnRevoke = config.reloadOnRevoke !== false;
+  const debug = config.debug === true || isDevHost(location.hostname);
+  const motion = () => !!w.matchMedia?.('(prefers-reduced-motion: no-preference)').matches;
   const gcm = config.googleConsentMode ? (config.googleConsentMode === true ? {} : config.googleConsentMode) : null;
 
   // La dichiarazione può già essere nell'head: leggerla subito dà la versione della policy anche prima del DOM.
@@ -86,6 +89,10 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
   let bannerOpener: Element | null = null;
   let prefsOpen = false;
   let resize: ResizeObserver | null = null;
+  let leaving: (() => void) | null = null;
+  let reopenForced: boolean | null = null;
+  /** Il pulsante di riapertura serve (c'è una scelta, o il banner non viene mostrato); la visibilità dipende anche da reopenHidden. */
+  let reopenWanted = false;
   const scrollPadding = doc.documentElement.style.scrollPaddingBottom;
 
   const granted = (cats: string[]) => !!state && cats.every((c) => isCategory(c) && state!.categories[c]);
@@ -109,11 +116,56 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
   };
 
   const shownCategories = (): Category[] => {
-    if (config.categories) return CATEGORIES.filter((c) => c === 'necessary' || config.categories!.includes(c));
     const used = new Set<string>(services.map((s) => s.category));
     doc.querySelectorAll(BLOCKED_SELECTOR).forEach((el) => categoriesOf(el).forEach((c) => used.add(c)));
-    const cats = CATEGORIES.filter((c) => c !== 'necessary' && used.has(c));
-    return ['necessary', ...(cats.length ? cats : CATEGORIES.filter((c) => c !== 'necessary'))];
+    const cats = pickCategories(config.categories, used);
+    if (cats.length === 1 && debug) {
+      console.warn('[sitoanorma] nessuna categoria da chiedere: né categories, né servizi, né elementi data-legal-category. Il banner non viene mostrato.');
+    }
+    return cats;
+  };
+  /** Solo cookie tecnici: niente da chiedere, quindi niente banner né pulsante di riapertura. */
+  const nothingToAsk = () => !!ui && ui.categories.length < 2;
+
+  // --- tema: 'class' segue un selettore sull'elemento radice (o sul body) ------------------------------------------------
+
+  const darkSelector = config.darkSelector || DEFAULT_DARK_SELECTOR;
+  const classTheme = (): 'light' | 'dark' => {
+    try {
+      return doc.documentElement.matches(darkSelector) || !!doc.body?.matches(darkSelector) ? 'dark' : 'light';
+    } catch {
+      console.warn(`[sitoanorma] darkSelector non valido: ${darkSelector}`);
+      return 'light';
+    }
+  };
+  const applyTheme = () => {
+    if (!ui) return;
+    const next = classTheme();
+    if (next === ui.theme) return;
+    ui.theme = next;
+    for (const el of [banner, prefs, reopen, ...Array.from(doc.querySelectorAll('.lc-ph'))]) if (el?.hasAttribute('data-lc-theme')) el.setAttribute('data-lc-theme', next);
+  };
+
+  // --- pulsante di riapertura ----------------------------------------------------------------------------------------------
+
+  const updateReopen = () => {
+    if (!reopen) return;
+    reopen.hidden = !reopenWanted;
+    let hide = reopenForced;
+    if (hide === null && config.reopenHidden) {
+      try {
+        hide = !!config.reopenHidden();
+      } catch (e) {
+        console.error('[sitoanorma] reopenHidden', e);
+        hide = false;
+      }
+    }
+    if (hide) reopen.setAttribute('data-lc-hidden', '');
+    else reopen.removeAttribute('data-lc-hidden');
+  };
+  const showReopen = (v: boolean) => {
+    reopenWanted = v;
+    updateReopen();
   };
 
   const allOf = (v: boolean): Partial<Categories> => {
@@ -130,8 +182,9 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
 
   const showBanner = () => {
     if (!banner) return;
+    leaving?.();
     banner.hidden = false;
-    if (reopen) reopen.hidden = true;
+    showReopen(false);
     // WCAG 2.4.11: il banner fisso non deve coprire l'elemento con il focus; lo spazio in fondo fa scorrere la pagina sopra.
     if (typeof ResizeObserver !== 'undefined' && !resize) {
       resize = new ResizeObserver(setPadding);
@@ -146,7 +199,28 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
   };
 
   const hideBanner = () => {
-    if (banner) banner.hidden = true;
+    const b = banner;
+    // Uscita animata solo per il banner disegnato e visibile, se il visitatore non ha chiesto meno movimento: prima
+    // l'animazione (banner inerte), poi hidden. Se animationend non arriva, hidden arriva comunque allo scadere del tempo.
+    if (b && !leaving) {
+      if (b.classList.contains('lc-banner') && isShown(b) && motion()) {
+        b.setAttribute('data-lc-leaving', '');
+        b.setAttribute('inert', '');
+        const finish = (hide: boolean) => {
+          clearTimeout(timer);
+          b.removeEventListener('animationend', onEnd);
+          b.removeAttribute('data-lc-leaving');
+          b.removeAttribute('inert');
+          leaving = null;
+          if (hide) b.hidden = true;
+        };
+        const onEnd = (e: Event) => e.target === b && finish(true);
+        b.addEventListener('animationend', onEnd);
+        const ms = parseFloat(getComputedStyle(b).animationDuration) * 1000;
+        const timer = setTimeout(() => finish(true), (Number.isFinite(ms) ? ms : 0) + 100);
+        leaving = () => finish(false);
+      } else b.hidden = true;
+    }
     resize?.disconnect();
     resize = null;
     doc.documentElement.style.scrollPaddingBottom = scrollPadding;
@@ -249,6 +323,15 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     }
   };
 
+  const emitConsent = (st: ConsentState) => {
+    doc.dispatchEvent(new CustomEvent('legal:consent', { detail: st }));
+    try {
+      config.onConsent?.(st);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   // --- scelta ----------------------------------------------------------------------------------------------------
 
   const choose = (cats: Partial<Categories>, keepFocus = false): ConsentState => {
@@ -261,20 +344,15 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     const restore = keepFocus ? null : (opener ?? bannerOpener);
     closePrefs(false);
     hideBanner();
-    if (reopen) reopen.hidden = false;
+    showReopen(true);
     if (gcm) consentUpdate(w, next.categories);
     blocker?.scan();
     if (status) {
       status.textContent = '';
       setTimeout(() => status && (status.textContent = t.saved), 50);
     }
-    doc.dispatchEvent(new CustomEvent('legal:consent', { detail: next }));
     sendRecord(next);
-    try {
-      config.onConsent?.(next);
-    } catch (e) {
-      console.error(e);
-    }
+    emitConsent(next);
     // Focus: torna a chi ha aperto (pulsante reopen, segnaposto…); altrimenti resta all'inizio della pagina, dov'era il banner.
     if (restore instanceof HTMLElement && restore !== doc.body && isShown(restore)) restore.focus();
     opener = null;
@@ -348,6 +426,7 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     if (!config.cookiePolicyUrl && config.render !== 'never') console.warn('[sitoanorma] manca cookiePolicyUrl: il primo livello deve avere il link alla cookie policy.');
     if (!doc.querySelector('meta[name="legal-standard"]')) doc.head.append(h('meta', { name: 'legal-standard', content: STANDARD_VERSION }));
 
+    const theme = config.theme ?? 'auto';
     ui = {
       t,
       categories: shownCategories(),
@@ -355,16 +434,19 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       cookiePolicyUrl: config.cookiePolicyUrl,
       privacyPolicyUrl: config.privacyPolicyUrl,
       credit: config.credit !== false,
+      creditHref: creditHref(config),
       brand: config.brand ?? 'none',
-      theme: config.theme ?? 'auto',
+      brandName: config.brandName !== false,
+      theme: theme === 'class' ? classTheme() : theme,
       maxAgeMonths,
     };
 
+    // In testa all'<head>: a parità di specificità vincono le regole del sito, che arrivano dopo.
     if (config.injectCss !== false && !doc.querySelector('style[data-legal-consent]')) {
       const style = h('style', { 'data-legal-consent': '' }, [CSS]);
       const nonce = config.nonce ?? scriptNonce;
       if (nonce) style.nonce = nonce;
-      doc.head.append(style);
+      doc.head.prepend(style);
     }
 
     banner = doc.querySelector<HTMLElement>('[data-legal="cookie-banner"]');
@@ -380,9 +462,20 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     }
     // "close" arriva in ritardo: se nel frattempo il dialog è stato riaperto, va ignorato.
     if (prefs instanceof HTMLDialogElement) prefs.addEventListener('close', () => !(prefs as HTMLDialogElement).open && afterPrefsClosed(true));
-    if (config.reopenButton !== false && draw) {
-      reopen = renderReopen(ui, config.reopenButton ?? (config.brand === 'sitoanorma' ? 'bottom-right' : 'bottom-left'));
+    const ro = reopenSettings(config);
+    if (ro && draw && !nothingToAsk()) {
+      reopen = renderReopen(ui, ro.position, ro.label);
       doc.body.prepend(reopen);
+      if (config.reopenHidden) {
+        const check = throttle(updateReopen, 150);
+        w.addEventListener('scroll', check, { passive: true });
+        w.addEventListener('resize', check, { passive: true });
+      }
+    }
+    if (theme === 'class' && typeof MutationObserver !== 'undefined') {
+      const mo = new MutationObserver(applyTheme);
+      mo.observe(doc.documentElement, { attributes: true });
+      if (doc.body) mo.observe(doc.body, { attributes: true });
     }
     status = renderStatus();
     doc.body.append(status);
@@ -401,10 +494,15 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     blocker.scan();
     blocker.observe();
 
-    if (state) {
-      hideBanner();
-      if (reopen) reopen.hidden = false;
+    if (state || nothingToAsk()) {
+      if (banner) banner.hidden = true;
+      showReopen(!!state);
     } else showBanner();
+
+    const loaded = state;
+    if (loaded && config.emitOnLoad) emitConsent({ ...loaded, categories: { ...loaded.categories } });
+    // legal:ready sempre, anche senza scelta (detail null), dopo gli script sincroni che registrano gli ascoltatori.
+    queueMicrotask(() => doc.dispatchEvent(new CustomEvent('legal:ready', { detail: api.get() })));
   };
 
   const api: LegalConsentApi & { __lc: true } = {
@@ -427,6 +525,10 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     },
     open: () => openPrefs(doc.activeElement),
     has: (c) => !!state && !!state.categories[c],
+    setReopenHidden: (hidden) => {
+      reopenForced = hidden;
+      updateReopen();
+    },
   };
   w.legalConsent = api;
 

@@ -20,8 +20,8 @@
 
 - **Blocca script ed embed** di terze parti finché il visitatore non acconsente.
 - **«Rifiuta» come «Accetta»**, X che rifiuta, nessuna casella già spuntata, scelta rinnovata dopo 6 mesi.
-- **Un file solo**, circa 12 KB gzip con il CSS. Nessun CDN, font remoto o telemetria.
-- **Accessibile** (WCAG 2.2 AA), tema chiaro e scuro, testi in italiano e in inglese.
+- **Un file solo**, circa 13 KB gzip con il CSS. Nessun CDN, font remoto o telemetria.
+- **Accessibile** (WCAG 2.2 AA), tema chiaro, scuro o legato alla classe del sito, testi in italiano e in inglese.
 - **Google Consent Mode v2** integrato.
 
 English: [README.en.md](README.en.md)
@@ -37,6 +37,13 @@ Copia `dist/cookie-banner.min.js` tra i file statici del sito, oppure usa il CDN
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@sitoanorma/cookie-banner@0/dist/cookie-banner.min.js"></script>
 ```
+
+| File | Contenuto |
+| --- | --- |
+| `dist/cookie-banner.min.js` | Parte da solo, con logo e credito SitoANorma (`brand: 'sitoanorma'`). Export `./min`. |
+| `dist/cookie-banner.neutral.min.js` | Parte da solo, senza logo (`brand: 'none'`). Export `./neutral`. |
+| `dist/cookie-banner.esm.js` | Modulo ES: `import { init } from '@sitoanorma/cookie-banner'`. Brand predefinito `'sitoanorma'`. |
+| `dist/cookie-banner.css` | Lo stesso CSS che il banner inserisce da solo. Export `./css`, con i tipi. |
 
 ## Uso
 
@@ -71,6 +78,12 @@ Poi blocca gli script e gli embed di terze parti marcandoli con la loro categori
 Restano inerti finché la categoria non è accettata, poi partono da soli. Le categorie sono `preferences`, `analytics`
 e `marketing`; i cookie tecnici (`necessary`) non chiedono consenso.
 
+Il banner chiede il consenso solo per le categorie che servono: quelle di `categories`, oppure quelle usate da
+`services` e dagli elementi con `data-legal-category`. Se non ne trova nessuna, il sito usa solo cookie tecnici: il
+banner e il pulsante di riapertura non compaiono, `legalConsent.get()` resta `null` e su `localhost`, `127.0.0.1` e
+`*.local` (o con `debug: true`) compare un avviso in console. Se il sito aggiunge contenuti marcati dopo il
+caricamento (per esempio in una single page app), indica le categorie con `categories`.
+
 Con un bundler:
 
 ```js
@@ -85,54 +98,307 @@ init({ policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy' });
 | `policyVersion` | | Versione della cookie policy: se cambia, il banner richiede di nuovo il consenso. |
 | `cookiePolicyUrl` | | Link alla cookie policy. **Obbligatorio.** |
 | `privacyPolicyUrl` | | Link all'informativa privacy. |
-| `services` | `[]` | Servizi usati dal sito, mostrati nelle preferenze per categoria. |
-| `reopenButton` | `'bottom-right'` | Pulsante «Preferenze cookie»: `'bottom-left'`, `'bottom-right'` o `false`. |
-| `theme` | `'auto'` | `'auto'`, `'light'`, `'dark'`. |
+| `services` | `[]` | Servizi usati dal sito, mostrati nelle preferenze per categoria (vedi sotto). |
+| `categories` | trovate | Categorie da chiedere, es. `['analytics', 'marketing']`. Se manca: quelle di `services` e degli elementi `data-legal-category`. |
+| `brand` | `'sitoanorma'` | `'sitoanorma'`: logo, nome e credito SitoANorma. `'none'`: niente logo né nome. Non cambia i colori. Nella build `neutral` è `'none'`. |
+| `brandName` | `true` | Con `brand: 'sitoanorma'`, `false` mostra solo il logo, senza la riga «SitoANorma». |
+| `theme` | `'auto'` | `'auto'` (segue il sistema), `'light'`, `'dark'`, `'class'` (segue `darkSelector`). |
+| `darkSelector` | `'html.dark'` | Con `theme: 'class'`, selettore del tema scuro, provato su `<html>` e `<body>`. |
+| `reopenButton` | vedi sotto | `'bottom-left'`, `'bottom-right'`, `{ position, label: false }` (solo icona) o `false`. |
+| `reopenHidden` | | Funzione: il pulsante di riapertura si nasconde quando restituisce `true`. |
 | `lang` | `<html lang>` | `'it'` o `'en'`. |
 | `texts` | | Testi personalizzati, anche uno solo: `{ accept: 'Accetto' }`. |
-| `googleConsentMode` | `false` | `true` per inviare i segnali di Consent Mode v2. |
-| `brand` | `'sitoanorma'` | `'none'` per un aspetto neutro, senza logo. |
-| `credit` | `true` | `false` toglie il credito nelle preferenze. |
+| `googleConsentMode` | `false` | `true` o `{ waitForUpdate, adsDataRedaction, urlPassthrough }` per i segnali di Consent Mode v2. |
+| `credit` | `true` | `false` toglie il link «Banner gratuito di SitoANorma» in fondo alle preferenze (solo quello: il logo dipende da `brand`). |
+| `creditUrl` | | Indirizzo del link del credito, al posto di quello predefinito. |
+| `creditUtm` | `true` | `false` toglie i parametri UTM dal link del credito (`https://sitoanorma.it/`). |
 | `maxAgeMonths` | `6` | Mesi dopo cui la scelta va rinnovata. |
 | `cookieDomain` | host | Es. `.esempio.it` per condividere la scelta tra sottodomini. |
-| `record` | `'none'` | URL del tuo server o funzione per salvare la prova del consenso. |
+| `render` | `'auto'` | `'auto'` disegna banner e preferenze se la pagina non li ha; `'never'` usa solo il markup del sito. |
+| `injectCss` | `true` | `false` non inserisce lo `<style>`: carichi tu `cookie-banner.css`. |
+| `nonce` | quello dello script | Nonce CSP per lo `<style>` inserito. |
+| `autoFocus` | `true` | Porta il focus sul banner quando compare. |
+| `reloadOnRevoke` | `true` | Ricarica la pagina quando il visitatore revoca una categoria già concessa (gli script già partiti non si fermano altrimenti). |
+| `record` | `'none'` | URL del tuo server (POST JSON) o funzione per salvare la prova del consenso. |
 | `onConsent` | | Funzione chiamata a ogni scelta. |
+| `emitOnLoad` | `false` | `true`: al caricamento, se c'è già una scelta valida, chiama anche `onConsent` ed emette `legal:consent`. |
+| `debug` | `false` | Avvisi in console anche fuori da localhost. |
 
-Se usi `reopenButton: false`, metti un link nel footer, perché il visitatore deve poter cambiare idea:
+Ogni servizio di `services` ha `id`, `name`, `category` e, facoltativi, `provider`, `purpose`, `country`, `transfer`,
+`policy` e `cookies`. Ogni voce di `cookies` ha `name`, `duration` e, facoltativo, `type`: `'cookie'` (predefinito),
+`'localStorage'`, `'sessionStorage'` o `'indexedDB'`. Nelle preferenze la colonna si chiama «Cookie e storage» e, se
+almeno una voce indica `type`, compare anche la colonna «Tipo». Il sommario di ogni categoria conta i servizi:
+«Servizi e cookie (2 servizi)».
+
+## Aspetto e temi
+
+**Brand e tema sono indipendenti.** `brand` decide solo logo, nome e credito; colori, font, bordi e ombre vengono da
+`theme` e dalle variabili CSS. Il logo SitoANorma ha sempre il suo blu (`#1a56db`), in ogni tema.
+
+Con `brand: 'sitoanorma'` l'intestazione del banner e delle preferenze ha il logo, alto quanto due righe, e accanto
+«SitoANorma» in piccolo sopra il titolo. Il nome del dialog per i lettori di schermo è solo il titolo.
+
+```html
+<div class="lc-head">
+  <svg class="lc-logo">…</svg>
+  <div class="lc-head-text">
+    <span class="lc-brand-name">SitoANorma</span>
+    <h2 class="lc-title">Cookie e strumenti di terze parti</h2>
+  </div>
+</div>
+```
+
+I colori sono variabili CSS. Una regola `.lc { }` del sito basta, senza `!important` né `.lc.lc`:
+
+```css
+.lc { --lc-accent: #0b6e4f; --lc-accent-hover: #095c42; --lc-radius: 0; --lc-font: inherit; }
+```
+
+Disponibili: `--lc-bg`, `--lc-fg`, `--lc-muted`, `--lc-border`, `--lc-surface`, `--lc-accent`, `--lc-accent-hover`,
+`--lc-accent-fg`, `--lc-link`, `--lc-focus`, `--lc-overlay`, `--lc-radius`, `--lc-btn-radius`, `--lc-shadow`,
+`--lc-font`, `--lc-z`, `--lc-duration`, `--lc-ease`, `--lc-brand-name-color`, `--lc-brand-name-size`,
+`--lc-reopen-size`.
+
+### Tema scuro
+
+- `theme: 'auto'` segue `prefers-color-scheme`.
+- `theme: 'class'` segue il sito: il banner è scuro quando `<html>` (o `<body>`) corrisponde a `darkSelector`
+  (predefinito `html.dark`, come Tailwind con la variante a classe). Il cambio di classe viene seguito subito, senza
+  ricaricare. Per un attributo: `darkSelector: '[data-theme="dark"]'`.
+- Per colori scuri personalizzati: `.lc[data-lc-theme="dark"] { --lc-bg: #0f172a; }`.
+
+### CSS, specificità e `@layer`
+
+Lo `<style>` del banner va **all'inizio** dell'`<head>`, e nessuna sua regola sull'elemento `.lc` supera la
+specificità di una classe: a parità di specificità vincono le regole del sito, che arrivano dopo. Il CSS non è in un
+layer, così le regole di base dei framework (per esempio il preflight di Tailwind, che sta in `@layer base`) non
+tolgono sfondi e bordi ai pulsanti.
+
+Per caricare il CSS a parte, anche in un layer tuo:
+
+```js
+init({ injectCss: false, /* … */ });
+```
+
+```css
+@import "@sitoanorma/cookie-banner/css" layer(cookie-banner);
+/* Con Tailwind 4, dopo base e prima delle utility: */
+@layer theme, base, cookie-banner, components, utilities;
+```
+
+Oppure `import '@sitoanorma/cookie-banner/css'` da JavaScript: l'export ha i suoi tipi, quindi `astro check` e
+`tsc` non segnalano errori.
+
+## Pulsante di riapertura
+
+Dopo la scelta compare il pulsante «Preferenze cookie». Posizione predefinita: `'bottom-right'` con
+`brand: 'sitoanorma'`, altrimenti `'bottom-left'`.
+
+```js
+reopenButton: 'bottom-left'                              // con la scritta
+reopenButton: { position: 'bottom-right', label: false } // solo logo (o icona con brand 'none')
+reopenButton: false                                      // nessun pulsante
+```
+
+Con `label: false` il logo riempie tutto il pulsante; la scritta resta per i lettori di schermo e nel `title`.
+
+Per nasconderlo in certe situazioni, per esempio sopra la hero su mobile:
+
+```js
+reopenHidden: () => window.scrollY < 400 && window.innerWidth < 768
+```
+
+La funzione viene rivalutata a ogni scroll e resize (al massimo ogni 150 ms). Quando il pulsante è nascosto ha
+l'attributo `data-lc-hidden`. Da codice: `legalConsent.setReopenHidden(true)` lo nasconde, `false` lo mostra, `null`
+torna alla funzione.
+
+Con `reopenButton: false` metti un link nel footer, perché il visitatore deve poter cambiare idea:
 
 ```html
 <a href="#" data-legal-action="reopen">Preferenze cookie</a>
 ```
 
-## Personalizzare
+## Animazioni
 
-I colori sono variabili CSS:
+Solo con `prefers-reduced-motion: no-preference`; altrimenti nessuna animazione né transizione.
 
-```css
-.lc { --lc-accent: #0b6e4f; --lc-accent-hover: #095c42; --lc-radius: 0; }
-```
+- Banner: entra e esce con opacità e un piccolo spostamento verticale; durante l'uscita è inerte, poi diventa `hidden`.
+- Preferenze: si aprono e si chiudono con opacità e scala, lo sfondo in dissolvenza (`@starting-style` e
+  `transition-behavior: allow-discrete`; nei browser che non li supportano il dialog compare e si chiude senza effetto).
+- Pulsanti: piccolo effetto di scala al clic; il pulsante di riapertura entra con un breve pop.
 
-Disponibili: `--lc-bg`, `--lc-fg`, `--lc-muted`, `--lc-border`, `--lc-surface`, `--lc-accent`, `--lc-accent-hover`,
-`--lc-accent-fg`, `--lc-link`, `--lc-focus`, `--lc-radius`, `--lc-btn-radius`, `--lc-shadow`, `--lc-font`, `--lc-z`.
+Si usano solo `opacity` e `transform` su elementi fissi: la pagina non si sposta. Durata e curva:
+`--lc-duration` (200ms) e `--lc-ease`.
 
-## API
+## API ed eventi
 
 ```js
-legalConsent.get();                   // scelta attuale o null
-legalConsent.has('analytics');        // true se consentita
-legalConsent.set({ analytics: true });
+legalConsent.get();                   // scelta valida attuale o null
+legalConsent.has('analytics');        // true solo se c'è una scelta valida e la categoria è consentita
+legalConsent.set({ analytics: true }); // salva una scelta (le categorie non indicate restano come sono)
 legalConsent.open();                  // apre le preferenze
-legalConsent.reset();                 // cancella la scelta
+legalConsent.reset();                 // cancella la scelta e mostra di nuovo il banner
+legalConsent.setReopenHidden(true);   // nasconde il pulsante di riapertura (null = automatico)
+```
 
+| Evento (su `document`) | Quando | `detail` |
+| --- | --- | --- |
+| `legal:ready` | Sempre, una volta, quando il banner è pronto. | La scelta valida, o `null` se non c'è. |
+| `legal:consent` | A ogni scelta; al caricamento solo con `emitOnLoad: true`. | La scelta. |
+
+```js
+document.addEventListener('legal:ready', (e) => {
+  if (e.detail?.categories.analytics) avviaStatistiche();
+});
 document.addEventListener('legal:consent', (e) => console.log(e.detail.categories));
 ```
 
-## Note
+`legal:ready` parte dopo gli script sincroni della pagina: un ascoltatore aggiunto subito dopo `init()` lo riceve.
+
+## Google Consent Mode v2
+
+Con `googleConsentMode: true` il banner invia `consent default` (tutto negato) e, a ogni scelta, `consent update`.
+Il default deve arrivare prima di ogni tag Google: se il banner è caricato con `defer` o da un bundle, metti lo
+snippet inline nell'`<head>`. Il banner vede il default nel `dataLayer` e non lo invia una seconda volta.
+
+```html
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', {
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+    analytics_storage: 'denied', functionality_storage: 'denied', personalization_storage: 'denied',
+    security_storage: 'granted', wait_for_update: 500
+  });
+  gtag('set', 'ads_data_redaction', true);
+</script>
+```
+
+Lo stesso codice si ottiene dalla build ESM, utile per generarlo lato server:
+
+```js
+import { consentDefaultSnippet } from '@sitoanorma/cookie-banner';
+const js = consentDefaultSnippet({ waitForUpdate: 500 }); // stringa JavaScript, da mettere in <script nonce="…">
+```
+
+Associazione delle categorie: `analytics` → `analytics_storage`; `marketing` → `ad_storage`, `ad_user_data`,
+`ad_personalization`; `preferences` → `functionality_storage`, `personalization_storage`. Consent Mode non sostituisce
+il blocco: lo script di Google va comunque marcato con `data-legal-category`.
+
+## Esempi di integrazione
+
+### HTML statico
+
+```html
+<head>
+  <script>
+    window.legalConsentConfig = {
+      policyVersion: '2026-12-01',
+      cookiePolicyUrl: '/cookie-policy.html',
+      categories: ['analytics']
+    };
+  </script>
+  <script src="/js/cookie-banner.min.js"></script>
+  <script type="text/plain" data-legal-category="analytics"
+          data-legal-src="https://plausible.io/js/script.js" data-domain="esempio.it"></script>
+</head>
+```
+
+### Astro
+
+```astro
+---
+// src/components/CookieBanner.astro
+import '@sitoanorma/cookie-banner/css';
+---
+<script>
+  import { init } from '@sitoanorma/cookie-banner';
+  init({
+    injectCss: false,
+    policyVersion: '2026-12-01',
+    cookiePolicyUrl: '/cookie-policy',
+    theme: 'class',            // segue html.dark
+    googleConsentMode: true,
+    reopenButton: { position: 'bottom-right', label: false },
+  });
+</script>
+```
+
+Metti il componente nel layout e lo snippet di Consent Mode (sezione sopra) in `<head>` con `is:inline`.
+
+### Next.js (App Router)
+
+```tsx
+// app/cookie-banner.tsx
+'use client';
+import { useEffect } from 'react';
+import { init } from '@sitoanorma/cookie-banner';
+
+export function CookieBanner() {
+  useEffect(() => {
+    init({ policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy', categories: ['analytics'] });
+  }, []);
+  return null;
+}
+```
+
+```tsx
+// app/layout.tsx
+import { CookieBanner } from './cookie-banner';
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="it">
+      <body>
+        {children}
+        <CookieBanner />
+      </body>
+    </html>
+  );
+}
+```
+
+`init()` va chiamato una volta sola: le chiamate successive restituiscono la stessa API.
+
+### GA4 con Consent Mode v2
+
+```html
+<head>
+  <!-- 1. default negato, subito -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent', 'default', {
+      ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+      analytics_storage: 'denied', functionality_storage: 'denied', personalization_storage: 'denied',
+      security_storage: 'granted', wait_for_update: 500
+    });
+  </script>
+  <!-- 2. il banner -->
+  <script>
+    window.legalConsentConfig = {
+      policyVersion: '2026-12-01',
+      cookiePolicyUrl: '/cookie-policy',
+      googleConsentMode: true,
+      services: [{ id: 'ga4', name: 'Google Analytics 4', category: 'analytics', provider: 'Google Ireland Ltd',
+                   cookies: [{ name: '_ga', duration: '2 anni' }, { name: '_ga_*', duration: '2 anni' }] }]
+    };
+  </script>
+  <script src="/js/cookie-banner.min.js"></script>
+  <!-- 3. GA4, bloccato fino al consenso -->
+  <script type="text/plain" data-legal-category="analytics"
+          data-legal-src="https://www.googletagmanager.com/gtag/js?id=G-XXXX"></script>
+  <script type="text/plain" data-legal-category="analytics">
+    gtag('js', new Date());
+    gtag('config', 'G-XXXX');
+  </script>
+</head>
+```
+
+## Nota legale
 
 Il banner è uno strumento, non una consulenza legale: la cookie policy e l'elenco dei servizi restano responsabilità
 del sito. Per controllare un sito: [sitoanorma.it](https://sitoanorma.it).
-
-Usa gli attributi aperti `data-legal-*`, gli stessi del plugin WordPress SitoANorma Cookie.
 
 ## Licenza
 

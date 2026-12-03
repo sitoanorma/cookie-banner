@@ -28,7 +28,10 @@ export const it: Texts = {
   purpose: 'Finalità',
   country: 'Sede',
   transfer: 'Trasferimento dei dati',
-  cookieName: 'Cookie',
+  cookieName: 'Cookie e storage',
+  cookieType: 'Tipo',
+  serviceCount: '{n} servizi',
+  serviceCountOne: '1 servizio',
   cookieDuration: 'Durata',
   providerPolicy: 'Informativa del fornitore',
   credit: 'Banner gratuito di SitoANorma',
@@ -66,4 +69,5 @@ export const it: Texts = {
     analytics: 'statistiche',
     marketing: 'marketing (video incorporati, pixel pubblicitari)',
   },
+  storageTypes: { cookie: 'Cookie', localStorage: 'localStorage', sessionStorage: 'sessionStorage', indexedDB: 'IndexedDB' },
 };

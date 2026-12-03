@@ -29,9 +29,12 @@ export async function setup() {
   };
 }
 
-/** Contesto nuovo (niente cookie né storage) con registro delle richieste esterne. */
+/**
+ * Contesto nuovo (niente cookie né storage) con registro delle richieste esterne. Movimento ridotto di predefinito, così
+ * i controlli non cadono a metà di un'animazione; i test delle animazioni passano reducedMotion: 'no-preference'.
+ */
 export async function newPage(env, path = '/demo/', options = {}) {
-  const context = await env.browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
+  const context = await env.browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', ...options });
   const external = [];
   const local = new URL(env.base).host;
   await context.route('**/*', async (route) => {
@@ -75,3 +78,20 @@ export const activeInfo = (page) =>
     const a = document.activeElement;
     return a ? { tag: a.tagName, text: (a.textContent || '').trim().slice(0, 60), action: a.getAttribute('data-legal-action'), label: a.getAttribute('aria-label'), inBanner: !!a.closest('[data-legal="cookie-banner"]'), inPrefs: !!a.closest('[data-legal="cookie-preferences"]') } : null;
   });
+
+/**
+ * Pagina di prova servita da una stringa (sullo stesso host delle demo): `config` va in window.legalConsentConfig,
+ * `build` sceglie il file ('min' = brandizzato, 'neutral', 'esm' = init dalla build ESM), `head`/`body` aggiungono markup.
+ */
+export async function pageWith(env, { config = {}, build = 'min', head = '', body = '', before = '', options = {} } = {}) {
+  const r = await newPage(env, null, options);
+  const cfg = `{ policyVersion: '2026-11-01', cookiePolicyUrl: '/demo/cookie-policy.html', ${config.__raw ?? ''} ...${JSON.stringify({ ...config, __raw: undefined })} }`;
+  const loader =
+    build === 'esm'
+      ? `<script type="module">import { init } from '/dist/cookie-banner.esm.js'; init(${cfg});</script>`
+      : `<script>window.legalConsentConfig = ${cfg};</script><script src="/dist/cookie-banner.${build === 'min' ? 'min' : 'neutral.min'}.js"></script>`;
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Prova</title>${before}${loader}${head}</head><body><main><h1>Prova</h1><p>Testo.</p></main>${body}</body></html>`;
+  await r.page.route('**/test-page.html', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
+  await r.page.goto(env.base + '/test-page.html', { waitUntil: 'load' });
+  return r;
+}

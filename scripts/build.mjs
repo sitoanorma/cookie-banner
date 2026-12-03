@@ -1,7 +1,7 @@
 // Build: dist/cookie-banner.neutral.min.js (IIFE, parte da solo), dist/cookie-banner.min.js (IIFE brandizzata), dist/cookie-banner.esm.js (ESM), dist/cookie-banner.css, dist/types.
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync, mkdirSync } from 'node:fs';
+import { readFileSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -24,3 +24,8 @@ await build({ entryPoints: ['src/styles.css'], minify: true, outfile: 'dist/cook
 
 const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 execFileSync(process.execPath, [tsc, '-p', 'tsconfig.json', '--noEmit', 'false', '--emitDeclarationOnly', '--declaration', '--rewriteRelativeImportExtensions', '--outDir', 'dist/types', '--rootDir', 'src'], { stdio: 'inherit' });
+
+// Tipi degli export senza codice importabile (CSS e build IIFE): import a solo effetto, senza errore ts2882 con TypeScript 6.
+const sideEffect = ['// Import a solo effetto: nessun valore esportato.', 'export {};', ''].join('\n');
+writeFileSync('dist/types/css.d.ts', sideEffect);
+writeFileSync('dist/types/script.d.ts', sideEffect);

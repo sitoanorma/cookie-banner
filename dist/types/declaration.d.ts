@@ -1,5 +1,7 @@
 /** Dichiarazione dei servizi: <script type="application/json" data-legal="cookie-declaration">. */
-import type { Category, Declaration, Service } from './types.ts';
+import type { Category, Declaration, Service, StorageType } from './types.ts';
+export declare const STORAGE_TYPES: readonly StorageType[];
+export declare const isStorageType: (t: unknown) => t is StorageType;
 export declare const DECLARATION_SELECTOR = "script[type=\"application/json\"][data-legal=\"cookie-declaration\"]";
 /** Tiene solo i campi dello standard e scarta le voci senza id, nome o categoria valida. */
 export declare function cleanServices(input: unknown): Service[];

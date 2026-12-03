@@ -1,6 +1,9 @@
 /** Dichiarazione dei servizi: <script type="application/json" data-legal="cookie-declaration">. */
-import type { Category, Declaration, Service } from './types.ts';
+import type { Category, Declaration, Service, StorageType } from './types.ts';
 import { STANDARD_VERSION, isCategory } from './state.ts';
+
+export const STORAGE_TYPES: readonly StorageType[] = ['cookie', 'localStorage', 'sessionStorage', 'indexedDB'];
+export const isStorageType = (t: unknown): t is StorageType => typeof t === 'string' && (STORAGE_TYPES as readonly string[]).includes(t);
 
 export const DECLARATION_SELECTOR = 'script[type="application/json"][data-legal="cookie-declaration"]';
 
@@ -16,8 +19,13 @@ export function cleanServices(input: unknown): Service[] {
     for (const k of ['provider', 'purpose', 'country', 'transfer', 'policy'] as const) if (typeof s[k] === 'string') svc[k] = s[k] as string;
     if (Array.isArray(s.cookies)) {
       svc.cookies = s.cookies
-        .filter((c): c is { name: string; duration?: unknown; purpose?: unknown } => !!c && typeof c === 'object' && typeof (c as { name?: unknown }).name === 'string')
-        .map((c) => ({ name: c.name, duration: typeof c.duration === 'string' ? c.duration : '', ...(typeof c.purpose === 'string' ? { purpose: c.purpose } : {}) }));
+        .filter((c): c is { name: string; duration?: unknown; purpose?: unknown; type?: unknown } => !!c && typeof c === 'object' && typeof (c as { name?: unknown }).name === 'string')
+        .map((c) => ({
+          name: c.name,
+          duration: typeof c.duration === 'string' ? c.duration : '',
+          ...(typeof c.purpose === 'string' ? { purpose: c.purpose } : {}),
+          ...(isStorageType(c.type) ? { type: c.type } : {}),
+        }));
     }
     out.push(svc);
   }

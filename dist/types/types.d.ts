@@ -9,10 +9,14 @@ export interface ConsentState {
     policy: string;
     categories: Categories;
 }
+/** Dove il servizio salva i dati: cookie (predefinito) o una memoria del browser. */
+export type StorageType = 'cookie' | 'localStorage' | 'sessionStorage' | 'indexedDB';
 export interface CookieInfo {
     name: string;
     duration: string;
     purpose?: string;
+    /** Tipo di memoria; se manca vale 'cookie'. */
+    type?: StorageType;
 }
 /** Una voce della dichiarazione dei servizi (SPEC, "Dichiarazione dei servizi"). */
 export interface Service {
@@ -59,6 +63,10 @@ export interface Texts {
     transfer: string;
     cookieName: string;
     cookieDuration: string;
+    cookieType: string;
+    /** {n}: conteggio dei servizi nel sommario di ogni categoria. */
+    serviceCount: string;
+    serviceCountOne: string;
     providerPolicy: string;
     credit: string;
     /** Credito della build brandizzata. */
@@ -76,6 +84,13 @@ export interface Texts {
     and: string;
     categories: Record<Category, CategoryText>;
     purposes: Record<Category, string>;
+    storageTypes: Record<StorageType, string>;
+}
+export type ReopenPosition = 'bottom-left' | 'bottom-right';
+export interface ReopenButtonOptions {
+    position?: ReopenPosition;
+    /** false: solo logo o icona, con il testo per i lettori di schermo e nel title (predefinito true). */
+    label?: boolean;
 }
 export interface GoogleConsentModeOptions {
     /** Millisecondi che i tag Google aspettano un aggiornamento (default 500). */
@@ -87,9 +102,10 @@ export interface Config {
     /** 'it' (predefinita) o 'en'; se manca, la lingua di <html lang>. */
     lang?: string;
     /** Testi da sovrascrivere (anche solo alcuni). */
-    texts?: Partial<Omit<Texts, 'categories' | 'purposes'>> & {
+    texts?: Partial<Omit<Texts, 'categories' | 'purposes' | 'storageTypes'>> & {
         categories?: Partial<Record<Category, Partial<CategoryText>>>;
         purposes?: Partial<Record<Category, string>>;
+        storageTypes?: Partial<Record<StorageType, string>>;
     };
     /** Versione della cookie policy: se cambia, la scelta viene richiesta di nuovo. */
     policyVersion?: string;
@@ -101,12 +117,24 @@ export interface Config {
     services?: Service[];
     /** 'auto' (predefinito): disegna banner e preferenze se la pagina non li ha già; 'never': usa solo il markup della pagina. */
     render?: 'auto' | 'never';
-    /** Pulsante flottante «Preferenze cookie»; false se il sito ha già un suo comando reopen. */
-    reopenButton?: 'bottom-left' | 'bottom-right' | false;
-    theme?: 'auto' | 'light' | 'dark';
+    /**
+     * Pulsante flottante «Preferenze cookie»: posizione, oppure { position, label: false } per il solo logo/icona;
+     * false se il sito ha già un suo comando reopen. Predefinito 'bottom-right' con brand 'sitoanorma', altrimenti 'bottom-left'.
+     */
+    reopenButton?: ReopenPosition | false | ReopenButtonOptions;
+    /** Nasconde il pulsante di riapertura quando restituisce true; rivalutata su scroll e resize. */
+    reopenHidden?: () => boolean;
+    /** 'auto' segue prefers-color-scheme; 'class' segue darkSelector sull'elemento radice. */
+    theme?: 'auto' | 'light' | 'dark' | 'class';
+    /** Con theme 'class': selettore che indica il tema scuro, provato su <html> e <body> (predefinito 'html.dark'). */
+    darkSelector?: string;
     googleConsentMode?: boolean | GoogleConsentModeOptions;
-    /** Credito «Banner gratuito di SitoANorma» nelle preferenze (predefinito true). */
+    /** Link «Banner gratuito di SitoANorma» in fondo alle preferenze (predefinito true); false toglie solo quel link. */
     credit?: boolean;
+    /** Indirizzo del link del credito; se indicato, sostituisce quello predefinito con i parametri UTM. */
+    creditUrl?: string;
+    /** false: link del credito senza parametri UTM (predefinito true). */
+    creditUtm?: boolean;
     /** Mesi dopo i quali la scelta viene richiesta (predefinito 6). */
     maxAgeMonths?: number;
     /** Dominio del cookie legal_consent (es. ".esempio.it" per i sottodomini); predefinito: solo l'host. */
@@ -119,9 +147,19 @@ export interface Config {
     reloadOnRevoke?: boolean;
     /** Porta il focus sul banner quando compare (predefinito true). */
     autoFocus?: boolean;
+    /** Chiamata a ogni scelta (e al caricamento, con emitOnLoad, se c'è già una scelta valida). */
     onConsent?: (state: ConsentState) => void;
-    /** 'sitoanorma': tema, logo e credito SitoANorma (predefinito in cookie-banner.min.js e nella build ESM; non nella build neutral); 'none': aspetto neutro. */
+    /** Al caricamento, con una scelta valida già salvata, chiama anche onConsent ed emette legal:consent (predefinito false). */
+    emitOnLoad?: boolean;
+    /** Messaggi di diagnostica in console anche fuori da localhost (predefinito false). */
+    debug?: boolean;
+    /**
+     * 'sitoanorma': logo, nome SitoANorma nell'intestazione e credito (predefinito in cookie-banner.min.js e nella build ESM);
+     * 'none': niente logo né nome. Non cambia colori né font: quelli dipendono da theme e dalle variabili --lc-*.
+     */
     brand?: 'none' | 'sitoanorma';
+    /** Con brand 'sitoanorma': false mostra solo il logo, senza la riga «SitoANorma» (predefinito true). */
+    brandName?: boolean;
     /**
      * Registro della prova del consenso: 'none' (predefinito), l'URL di un endpoint del proprio server (POST JSON con
      * navigator.sendBeacon, ripiego fetch keepalive, mai bloccante) oppure una funzione che riceve il record.
@@ -152,7 +190,9 @@ export interface LegalConsentApi {
     reset(): void;
     /** Apre le preferenze. */
     open(): void;
-    /** true se la categoria è consentita. */
+    /** true se c'è una scelta valida e la categoria è consentita; false prima della scelta. */
     has(category: Category): boolean;
+    /** Nasconde (true) o mostra (false) il pulsante di riapertura; null torna al comportamento automatico. */
+    setReopenHidden(hidden: boolean | null): void;
     readonly version: string;
 }

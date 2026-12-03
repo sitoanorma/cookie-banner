@@ -7,14 +7,17 @@ export interface UiContext {
     cookiePolicyUrl?: string;
     privacyPolicyUrl?: string;
     credit: boolean;
+    creditHref: string;
+    /** Tema applicato come data-lc-theme ('auto' = nessun attributo, segue prefers-color-scheme). */
     theme: 'auto' | 'light' | 'dark';
     maxAgeMonths: number;
     brand: 'none' | 'sitoanorma';
+    brandName: boolean;
 }
-export declare const CREDIT_URL = "https://sitoanorma.it/?utm_source=banner&utm_medium=credit";
+export declare const BRAND_NAME = "SitoANorma";
 export declare function renderBanner(ctx: UiContext): HTMLElement;
 export declare function renderPrefs(ctx: UiContext): HTMLDialogElement;
-export declare function renderReopen(ctx: UiContext, position: string): HTMLButtonElement;
+export declare function renderReopen(ctx: UiContext, position: string, label?: boolean): HTMLButtonElement;
 export declare function renderStatus(): HTMLElement;
 /** Segnaposto accessibile al posto di un iframe bloccato, con il comando per accettare solo quella categoria. */
 export declare function renderPlaceholder(ctx: UiContext, iframe: HTMLIFrameElement, cats: string[], serviceName: string): HTMLElement;

@@ -1,6 +1,6 @@
 {
   "name": "@sitoanorma/cookie-banner",
-  "version": "0.18.5",
+  "version": "0.19.0",
   "description": "Banner dei cookie italiano open source (Garante privacy, GDPR), senza dipendenze e senza richieste esterne: implementazione di riferimento dello standard data-legal.",
   "license": "MIT",
   "type": "module",
@@ -14,9 +14,18 @@
       "types": "./dist/types/esm.d.ts",
       "import": "./dist/cookie-banner.esm.js"
     },
-    "./min": "./dist/cookie-banner.min.js",
-    "./neutral": "./dist/cookie-banner.neutral.min.js",
-    "./css": "./dist/cookie-banner.css",
+    "./min": {
+      "types": "./dist/types/script.d.ts",
+      "default": "./dist/cookie-banner.min.js"
+    },
+    "./neutral": {
+      "types": "./dist/types/script.d.ts",
+      "default": "./dist/cookie-banner.neutral.min.js"
+    },
+    "./css": {
+      "types": "./dist/types/css.d.ts",
+      "default": "./dist/cookie-banner.css"
+    },
     "./package.json": "./package.json"
   },
   "files": [

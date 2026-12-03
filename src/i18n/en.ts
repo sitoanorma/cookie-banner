@@ -26,7 +26,10 @@ export const en: Texts = {
   purpose: 'Purpose',
   country: 'Based in',
   transfer: 'Data transfer',
-  cookieName: 'Cookie',
+  cookieName: 'Cookie and storage',
+  cookieType: 'Type',
+  serviceCount: '{n} services',
+  serviceCountOne: '1 service',
   cookieDuration: 'Duration',
   providerPolicy: 'Provider privacy policy',
   credit: 'Free banner by SitoANorma',
@@ -47,4 +50,5 @@ export const en: Texts = {
     marketing: { label: 'Marketing', description: 'Profile visits to show advertising or third-party content, such as embedded videos and ad pixels.' },
   },
   purposes: { necessary: '', preferences: 'extra features', analytics: 'statistics', marketing: 'marketing (embedded videos, ad pixels)' },
+  storageTypes: { cookie: 'Cookie', localStorage: 'localStorage', sessionStorage: 'sessionStorage', indexedDB: 'IndexedDB' },
 };
