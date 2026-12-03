@@ -1,6 +1,8 @@
+<p align="center"><img src="https://raw.githubusercontent.com/SitoANorma/cookie-banner/main/.github/logo.svg" alt="SitoANorma" width="64" height="64"></p>
+
 # @sitoanorma/cookie-banner
 
-Free, open source cookie banner with no dependencies and no external requests. Built for the Italian Garante privacy
+The free cookie banner by [SitoANorma](https://sitoanorma.it/?utm_source=github&utm_medium=readme&utm_campaign=cookie-banner). with no dependencies and no external requests. Built for the Italian Garante privacy
 guidelines and the GDPR. Italian and English texts included.
 
 Italiano: [README.md](README.md)

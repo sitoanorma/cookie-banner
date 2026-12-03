@@ -1,10 +1,22 @@
-# @sitoanorma/cookie-banner
+<p align="center">
+  <a href="https://sitoanorma.it/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=cookie-banner">
+    <img src="https://raw.githubusercontent.com/SitoANorma/cookie-banner/main/.github/logo.svg" alt="SitoANorma" width="72" height="72">
+  </a>
+</p>
 
-Banner dei cookie per siti italiani: gratuito, open source, senza dipendenze, senza richieste esterne.
-Segue le Linee guida cookie del Garante privacy e il GDPR.
+<h1 align="center">@sitoanorma/cookie-banner</h1>
 
-[![npm](https://img.shields.io/npm/v/@sitoanorma/cookie-banner)](https://www.npmjs.com/package/@sitoanorma/cookie-banner)
-[![licenza](https://img.shields.io/npm/l/@sitoanorma/cookie-banner)](LICENSE)
+<p align="center">
+  Il banner dei cookie gratuito di <a href="https://sitoanorma.it/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=cookie-banner"><strong>SitoANorma</strong></a>,
+  per siti italiani a norma del Garante privacy e del GDPR.<br>
+  Open source, senza dipendenze, senza richieste esterne.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@sitoanorma/cookie-banner"><img src="https://img.shields.io/npm/v/@sitoanorma/cookie-banner?color=1a56db" alt="npm"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/@sitoanorma/cookie-banner?color=1a56db" alt="Licenza MIT"></a>
+  <a href="https://sitoanorma.it/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=cookie-banner"><img src="https://img.shields.io/badge/sitoanorma.it-controlla_il_tuo_sito-1a56db" alt="sitoanorma.it"></a>
+</p>
 
 - **Blocca script ed embed** di terze parti finché il visitatore non acconsente.
 - **«Rifiuta» come «Accetta»**, X che rifiuta, nessuna casella già spuntata, scelta rinnovata dopo 6 mesi.
