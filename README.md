@@ -6,7 +6,7 @@ Segue le Linee guida cookie del Garante privacy e il GDPR.
 [![npm](https://img.shields.io/npm/v/@sitoanorma/cookie-banner)](https://www.npmjs.com/package/@sitoanorma/cookie-banner)
 [![licenza](https://img.shields.io/npm/l/@sitoanorma/cookie-banner)](LICENSE)
 
-- **Blocca davvero** script ed embed di terze parti finché il visitatore non acconsente.
+- **Blocca script ed embed** di terze parti finché il visitatore non acconsente.
 - **«Rifiuta» come «Accetta»**, X che rifiuta, nessuna casella già spuntata, scelta rinnovata dopo 6 mesi.
 - **Un file solo**, circa 12 KB gzip con il CSS. Nessun CDN, font remoto o telemetria.
 - **Accessibile** (WCAG 2.2 AA), tema chiaro e scuro, testi in italiano e in inglese.
