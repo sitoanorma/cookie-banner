@@ -40,7 +40,7 @@ Copia `dist/cookie-banner.min.js` tra i file statici del sito, oppure usa il CDN
 
 | File | Contenuto |
 | --- | --- |
-| `dist/cookie-banner.min.js` | Parte da solo, con logo e credito SitoANorma (`brand: 'sitoanorma'`). Export `./min`. |
+| `dist/cookie-banner.min.js` | Parte da solo, con logo e nome SitoANorma (`brand: 'sitoanorma'`). Export `./min`. |
 | `dist/cookie-banner.neutral.min.js` | Parte da solo, aspetto neutro e senza logo (`look: 'neutral'`, `brand: 'none'`). Export `./neutral`. |
 | `dist/cookie-banner.esm.js` | Modulo ES: `import { init } from '@sitoanorma/cookie-banner'`. Brand predefinito `'sitoanorma'`. |
 | `dist/cookie-banner.css` | Lo stesso CSS che il banner inserisce da solo. Export `./css`, con i tipi. |
@@ -100,25 +100,23 @@ init({ policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy' });
 | `privacyPolicyUrl` | | Link all'informativa privacy. |
 | `services` | `[]` | Servizi usati dal sito, mostrati nelle preferenze per categoria (vedi sotto). |
 | `categories` | trovate | Categorie da chiedere, es. `['analytics', 'marketing']`. Se manca: quelle di `services` e degli elementi `data-legal-category`. |
-| `brand` | `'sitoanorma'` | `'sitoanorma'`: logo, nome e credito SitoANorma. `'none'`: niente logo né nome. Non cambia i colori. Nella build `neutral` è `'none'`. |
+| `brand` | `'sitoanorma'` | `'sitoanorma'`: logo e nome SitoANorma. `'none'`: niente logo né nome. Non cambia i colori. Nella build `neutral` è `'none'`. |
 | `brandName` | `true` | Con `brand: 'sitoanorma'`, `false` mostra solo il logo, senza la riga «SitoANorma». |
 | `look` | `'sitoanorma'` | Aspetto: `'sitoanorma'` (blu, superfici azzurre, IBM Plex Sans se il sito lo carica) o `'neutral'` (grigi, font di sistema). Nella build `neutral` è `'neutral'`. |
 | `theme` | `'auto'` | `'auto'` (segue il sistema), `'light'`, `'dark'`, `'class'` (segue `darkSelector`). |
 | `darkSelector` | `'html.dark'` | Con `theme: 'class'`, selettore del tema scuro, provato su `<html>` e `<body>`. |
-| `reopenButton` | vedi sotto | `'bottom-left'`, `'bottom-right'`, `{ position, label: false }` (solo icona) o `false`. |
+| `reopenButton` | vedi sotto | `'bottom-left'`, `'bottom-right'`, `{ position, label: true }` (con la scritta) o `false`. Predefinito: solo logo o icona. |
 | `reopenHidden` | | Funzione: il pulsante di riapertura si nasconde quando restituisce `true`. |
 | `lang` | `<html lang>` | `'it'` o `'en'`. |
 | `texts` | | Testi personalizzati, anche uno solo: `{ accept: 'Accetto' }`. |
 | `googleConsentMode` | `false` | `true` o `{ waitForUpdate, adsDataRedaction, urlPassthrough }` per i segnali di Consent Mode v2. |
-| `credit` | `true` | `false` toglie il link «Banner gratuito di SitoANorma» in fondo alle preferenze (solo quello: il logo dipende da `brand`). |
-| `creditUrl` | | Indirizzo del link del credito, al posto di quello predefinito. |
-| `creditUtm` | `true` | `false` toglie i parametri UTM dal link del credito (`https://sitoanorma.it/`). |
 | `maxAgeMonths` | `6` | Mesi dopo cui la scelta va rinnovata. |
 | `cookieDomain` | host | Es. `.esempio.it` per condividere la scelta tra sottodomini. |
 | `render` | `'auto'` | `'auto'` disegna banner e preferenze se la pagina non li ha; `'never'` usa solo il markup del sito. |
 | `injectCss` | `true` | `false` non inserisce lo `<style>`: carichi tu `cookie-banner.css`. |
 | `nonce` | quello dello script | Nonce CSP per lo `<style>` inserito. |
 | `autoFocus` | `true` | Porta il focus sul banner quando compare. |
+| `lockScroll` | `true` | Finché il banner attende la scelta la pagina non scorre, senza spostare il layout; il banner è modale (`aria-modal="true"`, Tab non esce, Esc non vale come scelta). `false` lo disattiva. |
 | `reloadOnRevoke` | `true` | Ricarica la pagina quando il visitatore revoca una categoria già concessa (gli script già partiti non si fermano altrimenti). |
 | `record` | `'none'` | URL del tuo server (POST JSON) o funzione per salvare la prova del consenso. |
 | `onConsent` | | Funzione chiamata a ogni scelta. |
@@ -139,11 +137,12 @@ Tre opzioni indipendenti:
 | --- | --- | --- |
 | `look` | Palette, font, bordi, pulsanti | `'sitoanorma'` (predefinito), `'neutral'` |
 | `theme` | Chiaro o scuro | `'auto'`, `'light'`, `'dark'`, `'class'` |
-| `brand` | Logo, nome «SitoANorma», credito | `'sitoanorma'`, `'none'` |
+| `brand` | Logo, nome «SitoANorma» | `'sitoanorma'`, `'none'` |
 
 Il look `'sitoanorma'` riprende sitoanorma.it: blu `#1a56db`, testo `#0b1f4d`, superfici `#f2f6fe`, striscia blu sopra
 il banner, intestazione e piede delle preferenze su fondo azzurro, «Personalizza» con il bordo blu. Il font è IBM Plex
-Sans se il sito lo carica già, altrimenti quello di sistema: il banner non scarica font. Il look `'neutral'` usa grigi,
+Sans se il sito lo carica già (anche come `"IBM Plex Sans Variable"` di Fontsource o con la variabile `--font-plex`
+dei font di Astro), altrimenti quello di sistema: il banner non scarica font. Il look `'neutral'` usa grigi,
 un blu sobrio e il font di sistema. Entrambi hanno la variante chiara e scura e superano i controlli di contrasto
 (axe-core). Il logo SitoANorma ha sempre il suo blu (`#1a56db`), in ogni look e tema.
 
@@ -213,16 +212,27 @@ Oppure `import '@sitoanorma/cookie-banner/css'` da JavaScript: l'export ha i suo
 
 ## Pulsante di riapertura
 
-Dopo la scelta compare il pulsante «Preferenze cookie». Posizione predefinita: `'bottom-right'` con
-`brand: 'sitoanorma'`, altrimenti `'bottom-left'`.
+Dopo la scelta compare il pulsante «Preferenze cookie»: di predefinito è solo il logo (con `brand: 'none'` l'icona
+neutra), senza scritta visibile; la scritta resta per i lettori di schermo e nel `title`. Posizione predefinita:
+`'bottom-right'` con `brand: 'sitoanorma'`, altrimenti `'bottom-left'`.
 
 ```js
-reopenButton: 'bottom-left'                              // con la scritta
-reopenButton: { position: 'bottom-right', label: false } // solo logo (o icona con brand 'none')
+reopenButton: 'bottom-left'                              // solo logo, a sinistra
+reopenButton: { position: 'bottom-right', label: true }  // logo e scritta «Preferenze cookie»
 reopenButton: false                                      // nessun pulsante
 ```
 
-Con `label: false` il logo riempie tutto il pulsante; la scritta resta per i lettori di schermo e nel `title`.
+## Scroll bloccato e banner modale
+
+Di predefinito (`lockScroll: true`), finché il banner di primo livello attende la scelta la pagina non scorre:
+`overflow: hidden` su `<html>`, con `scrollbar-gutter: stable` dove il browser lo supporta (altrimenti un
+`padding-right` pari alla larghezza della scrollbar), così la pagina non si sposta di un pixel. Su iOS il `body` resta
+fermo nella posizione in cui era e lo scroll torna lì dopo la scelta. Il banner è modale: `aria-modal="true"`, Tab gira
+tra i suoi comandi, Esc non fa nulla (non vale come scelta).
+
+Aprendo «Personalizza» il banner si nasconde e restano le sole preferenze; se il visitatore le chiude senza scegliere
+(X o Esc) il banner ricompare con il focus. Lo scroll torna libero solo dopo la scelta. Con `lockScroll: false` la
+pagina resta scorrevole e il banner non è modale.
 
 Per nasconderlo in certe situazioni, per esempio sopra la hero su mobile:
 
@@ -341,7 +351,7 @@ import '@sitoanorma/cookie-banner/css';
     cookiePolicyUrl: '/cookie-policy',
     theme: 'class',            // segue html.dark
     googleConsentMode: true,
-    reopenButton: { position: 'bottom-right', label: false },
+    reopenButton: 'bottom-right',
   });
 </script>
 ```

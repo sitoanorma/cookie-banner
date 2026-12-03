@@ -3,7 +3,7 @@
  * Nessun selettore che tocca l'elemento .lc supera la specificità di una classe: una regola .lc { } del sito, che arriva
  * dopo questo foglio (inserito in testa all'<head>), vince sempre.
  * Aspetto (look): 'sitoanorma' è quello senza attributo; 'neutral' è data-lc-look="neutral". Il tema (chiaro/scuro) è
- * data-lc-theme o prefers-color-scheme. Il brand cambia solo logo, nome e credito.
+ * data-lc-theme o prefers-color-scheme. Il brand cambia solo logo e nome.
  */
 
 /* Look 'sitoanorma' (predefinito): blu #1a56db, testo #0b1f4d, superfici #f2f6fe, IBM Plex Sans se il sito lo carica. */
@@ -22,7 +22,7 @@
   --lc-radius: 1rem;
   --lc-btn-radius: 0.625rem;
   --lc-shadow: 0 0.25rem 0.75rem rgba(11, 31, 77, 0.08), 0 1.25rem 3rem rgba(11, 31, 77, 0.16);
-  --lc-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --lc-font: "IBM Plex Sans", "IBM Plex Sans Variable", var(--font-plex, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --lc-title-weight: 600;
   --lc-title-tracking: -0.01em;
   --lc-banner-top: 4px;
@@ -251,8 +251,6 @@
 .lc-table { width: 100%; border-collapse: collapse; margin: 0 0 0.5em; font-size: 0.875em; }
 .lc-table th, .lc-table td { text-align: left; padding: 0.25em 0.5em 0.25em 0; border-bottom: 1px solid var(--lc-border); vertical-align: top; }
 .lc-table code { font-family: ui-monospace, Consolas, monospace; font-size: 1em; }
-.lc-credit { margin: 0.75rem 0 0; font-size: 0.875em; text-align: center; }
-.lc-credit a { color: var(--lc-muted); text-decoration-color: currentColor; }
 
 /* Pulsante «Preferenze cookie» */
 .lc-reopen {

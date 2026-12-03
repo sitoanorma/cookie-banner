@@ -1,4 +1,4 @@
-// Build ESM, testi inglesi, tema scuro forzato, opzioni (credito spento, categorie scelte, reopen a destra).
+// Build ESM, testi inglesi, tema scuro forzato, opzioni (credito ignorato, categorie scelte, reopen a destra).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, newPage, settle, axe } from './helpers.mjs';
@@ -21,24 +21,24 @@ test('ESM + inglese + tema scuro + opzioni', async () => {
   await page.click(`${b} [data-legal-action="settings"]`);
   const cats = await page.$$eval('[data-legal="cookie-preferences"] input[data-legal-category]', (bs) => bs.map((x) => x.getAttribute('data-legal-category')));
   assert.deepEqual(cats, ['necessary', 'analytics']);
-  assert.equal(await page.locator('.lc-credit').count(), 0, 'credito spento');
+  assert.equal(await page.locator('.lc-credit').count(), 0, 'credito assente');
   const v = await axe(page, '[data-legal="cookie-preferences"]');
   assert.deepEqual(v, [], JSON.stringify(v, null, 2));
   await page.click('[data-legal="cookie-preferences"] [data-legal-action="accept"]');
   await settle(page);
   assert.ok(hosts().includes('www.googletagmanager.com'));
   assert.equal(await page.getAttribute('.lc-reopen', 'data-lc-pos'), 'bottom-right');
-  assert.equal(await page.textContent('.lc-reopen'), 'Cookie preferences');
+  assert.equal((await page.textContent('.lc-reopen .lc-sr')).trim(), 'Cookie preferences', 'scritta solo per i lettori di schermo');
+  assert.equal(await page.getAttribute('.lc-reopen', 'title'), 'Cookie preferences');
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('il credito «Banner gratuito di SitoANorma» porta a sitoanorma.it, senza richieste', async () => {
+test('nessun credito: né nel banner né nelle preferenze, senza richieste', async () => {
   const { page, context, external } = await newPage(env);
   await page.click('[data-legal="cookie-banner"] [data-legal-action="settings"]');
-  const a = page.locator('.lc-credit a');
-  assert.equal(await a.textContent(), 'Banner gratuito di SitoANorma');
-  assert.equal(await a.getAttribute('href'), 'https://sitoanorma.it/?utm_source=banner&utm_medium=credit');
+  assert.equal(await page.locator('.lc-credit').count(), 0);
+  assert.doesNotMatch(await page.textContent('body'), /Banner (gratuito )?di SitoANorma/);
   assert.deepEqual(external, []);
   await context.close();
 });

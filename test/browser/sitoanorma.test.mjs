@@ -1,4 +1,4 @@
-// Build brandizzata SitoANorma: logo, nome, credito con UTM, reopen in basso a destra o a sinistra, accessibilità e registro dei consensi.
+// Build brandizzata SitoANorma: logo, nome, nessun credito, reopen in basso a destra o a sinistra, accessibilità e registro dei consensi.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, newPage, settle, axe } from './helpers.mjs';
@@ -31,7 +31,7 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-test('sitoanorma: logo, nome, credito con UTM e reopen in basso a destra', async () => {
+test('sitoanorma: logo, nome, nessun credito e reopen in basso a destra, solo logo', async () => {
   const { page, context } = await newPage(env, '/demo/sitoanorma.html');
   await settle(page);
   assert.equal(await page.getAttribute(banner, 'data-lc-brand'), 'sitoanorma');
@@ -39,8 +39,10 @@ test('sitoanorma: logo, nome, credito con UTM e reopen in basso a destra', async
   assert.equal(await page.locator(`${prefs} .lc-logo`).count(), 1);
   assert.equal(await page.getAttribute('.lc-reopen', 'data-lc-pos'), 'bottom-right');
   assert.equal(await page.locator('.lc-reopen .lc-logo').count(), 1);
-  assert.equal(await page.getAttribute(`${prefs} .lc-credit a`, 'href'), 'https://sitoanorma.it/?utm_source=banner&utm_medium=credit');
-  assert.equal((await page.textContent(`${prefs} .lc-credit`)).trim(), 'Banner di SitoANorma');
+  assert.equal(await page.locator('.lc-credit').count(), 0, 'nessun credito');
+  assert.ok(await page.locator('.lc-reopen').evaluate((e) => e.classList.contains('lc-reopen-icon')), 'reopen solo logo di predefinito');
+  assert.equal(await page.locator('.lc-reopen .lc-sr').count(), 1, 'scritta per i lettori di schermo');
+  assert.ok(await page.getAttribute('.lc-reopen', 'title'));
   // look predefinito 'sitoanorma': IBM Plex Sans in testa allo stack (usato solo se il sito lo carica)
   assert.match(await page.$eval(banner, (e) => getComputedStyle(e).fontFamily), /^"IBM Plex Sans"/);
   assert.equal(await page.getAttribute(banner, 'data-lc-look'), null);
@@ -66,7 +68,7 @@ test("sitoanorma: reopenButton 'bottom-left' con il logo, a sinistra", async () 
   await context.close();
 });
 
-test('sitoanorma: credit false e brand none tolgono credito e logo', async () => {
+test('sitoanorma: brand none toglie il logo; credit passato viene ignorato', async () => {
   const { page, context } = await newPage(env, null);
   await page.route('**/demo/sitoanorma.html', async (route) => {
     const res = await route.fetch();

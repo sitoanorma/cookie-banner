@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { CREDIT_URL, CREDIT_URL_PLAIN, creditHref, isDevHost, pickCategories, reopenSettings, throttle } from '../../src/options.ts';
+import { isDevHost, pickCategories, reopenSettings, throttle } from '../../src/options.ts';
 import { consentDefault, consentDefaultSnippet, defaultCommands, hasConsentDefault } from '../../src/gcm.ts';
 import { cleanServices } from '../../src/declaration.ts';
 import { DICTIONARIES, getTexts } from '../../src/i18n/index.ts';
@@ -13,10 +13,11 @@ const css = readFileSync(new URL('src/styles.css', root), 'utf8');
 // --- 1-3. Brand, intestazione, pulsante di riapertura ----------------------------------------------------------------
 
 test('reopenSettings: predefinito bottom-right solo con brand sitoanorma, stringhe, oggetto, false', () => {
-  assert.deepEqual(reopenSettings({ brand: 'sitoanorma' }), { position: 'bottom-right', label: true });
-  assert.deepEqual(reopenSettings({}), { position: 'bottom-left', label: true });
-  assert.deepEqual(reopenSettings({ brand: 'none' }), { position: 'bottom-left', label: true });
-  assert.deepEqual(reopenSettings({ reopenButton: 'bottom-right' }), { position: 'bottom-right', label: true });
+  assert.deepEqual(reopenSettings({ brand: 'sitoanorma' }), { position: 'bottom-right', label: false });
+  assert.deepEqual(reopenSettings({}), { position: 'bottom-left', label: false });
+  assert.deepEqual(reopenSettings({ brand: 'none' }), { position: 'bottom-left', label: false });
+  assert.deepEqual(reopenSettings({ reopenButton: 'bottom-right' }), { position: 'bottom-right', label: false });
+  assert.deepEqual(reopenSettings({ reopenButton: { label: true }, brand: 'sitoanorma' }), { position: 'bottom-right', label: true });
   assert.equal(reopenSettings({ reopenButton: false, brand: 'sitoanorma' }), null);
   assert.deepEqual(reopenSettings({ reopenButton: { label: false }, brand: 'sitoanorma' }), { position: 'bottom-right', label: false });
   assert.deepEqual(reopenSettings({ reopenButton: { position: 'bottom-left', label: false } }), { position: 'bottom-left', label: false });
@@ -159,11 +160,14 @@ test('consentDefault: non reinvia il default se il sito l\'ha già messo inline'
 
 // --- 11. Credito, tipi di memoria, contatore -----------------------------------------------------------------------------
 
-test('creditHref: UTM predefiniti, creditUtm false, creditUrl', () => {
-  assert.equal(creditHref({}), CREDIT_URL);
-  assert.match(CREDIT_URL, /utm_source=banner&utm_medium=credit/);
-  assert.equal(creditHref({ creditUtm: false }), CREDIT_URL_PLAIN);
-  assert.equal(creditHref({ creditUrl: 'https://sitoanorma.it/?ref=x', creditUtm: false }), 'https://sitoanorma.it/?ref=x');
+test('credito rimosso: nessun testo né classe nel codice e nel CSS', () => {
+  for (const d of Object.values(DICTIONARIES)) assert.equal('credit' in d! || 'creditBrand' in d!, false);
+  assert.doesNotMatch(css, /lc-credit/);
+});
+
+test('font del look sitoanorma: IBM Plex Sans, Variable e var(--font-plex) di Astro, senza @font-face', () => {
+  assert.match(css, /--lc-font: "IBM Plex Sans", "IBM Plex Sans Variable", var\(--font-plex, system-ui\)/);
+  assert.doesNotMatch(css, /@font-face|@import|url\(/);
 });
 
 test('servizi: il campo type di ogni voce resta se valido', () => {
@@ -199,7 +203,7 @@ test('CSS: look sitoanorma senza attributo, look neutral con data-lc-look, entra
   assert.match(root, /--lc-accent: #1a56db/);
   assert.match(root, /--lc-fg: #0b1f4d/);
   assert.match(root, /--lc-surface: #f2f6fe/);
-  assert.match(root, /--lc-font: "IBM Plex Sans", system-ui/);
+  assert.match(root, /--lc-font: "IBM Plex Sans", "IBM Plex Sans Variable", var\(--font-plex, system-ui\), system-ui/);
   assert.match(css, /:where\(\.lc\[data-lc-look="neutral"\]\) \{[^}]*--lc-font: system-ui/);
   assert.match(css, /:where\(\.lc\[data-lc-look="neutral"\]\[data-lc-theme="dark"\]\)/);
   assert.match(css, /:where\(\.lc\[data-lc-look="neutral"\]:not\(\[data-lc-theme="light"\]\)\)/);
@@ -207,4 +211,13 @@ test('CSS: look sitoanorma senza attributo, look neutral con data-lc-look, entra
   assert.doesNotMatch(css, /@font-face|@import|url\(/);
   // ogni regola che nomina data-lc-look lo fa dentro :where()
   for (const r of selectors(css)) if (r.sel.includes('data-lc-look')) assert.match(r.sel, /^:where\(/, r.sel);
+});
+
+test('0.21.0: lockScroll e credito deprecato nei tipi; il codice non legge più credit', () => {
+  const types = readFileSync(new URL('src/types.ts', root), 'utf8');
+  assert.match(types, /lockScroll\?: boolean;/);
+  assert.match(types, /@deprecated[^\n]*\n  credit\?: boolean;/);
+  const src = readFileSync(new URL('src/consent.ts', root), 'utf8') + readFileSync(new URL('src/ui.ts', root), 'utf8');
+  assert.doesNotMatch(src, /credit/i);
+  assert.match(src, /config\.lockScroll !== false/);
 });

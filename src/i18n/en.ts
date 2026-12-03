@@ -32,8 +32,6 @@ export const en: Texts = {
   serviceCountOne: '1 service',
   cookieDuration: 'Duration',
   providerPolicy: 'Provider privacy policy',
-  credit: 'Free banner by SitoANorma',
-  creditBrand: 'Banner by SitoANorma',
   saved: 'Cookie choices saved.',
   selfName: 'Cookie choices (this site)',
   selfPurpose: 'Remembers your cookie choices, in the legal_consent cookie and in the browser local storage.',

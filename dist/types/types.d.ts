@@ -68,9 +68,6 @@ export interface Texts {
     serviceCount: string;
     serviceCountOne: string;
     providerPolicy: string;
-    credit: string;
-    /** Credito della build brandizzata. */
-    creditBrand: string;
     saved: string;
     selfName: string;
     selfPurpose: string;
@@ -118,7 +115,7 @@ export interface Config {
     /** 'auto' (predefinito): disegna banner e preferenze se la pagina non li ha già; 'never': usa solo il markup della pagina. */
     render?: 'auto' | 'never';
     /**
-     * Pulsante flottante «Preferenze cookie»: posizione, oppure { position, label: false } per il solo logo/icona;
+     * Pulsante flottante «Preferenze cookie»: posizione, oppure { position, label: true } per mostrare anche la scritta (predefinito: solo logo/icona);
      * false se il sito ha già un suo comando reopen. Predefinito 'bottom-right' con brand 'sitoanorma', altrimenti 'bottom-left'.
      */
     reopenButton?: ReopenPosition | false | ReopenButtonOptions;
@@ -126,7 +123,7 @@ export interface Config {
     reopenHidden?: () => boolean;
     /**
      * Aspetto: 'sitoanorma' (predefinito: blu #1a56db, superfici #f2f6fe, IBM Plex Sans se il sito lo carica) oppure
-     * 'neutral' (grigi e blu sobrio, font di sistema). Indipendente da theme (chiaro/scuro) e da brand (logo, nome, credito).
+     * 'neutral' (grigi e blu sobrio, font di sistema). Indipendente da theme (chiaro/scuro) e da brand (logo, nome).
      * Le variabili --lc-* e le regole .lc del sito vincono in entrambi i casi.
      */
     look?: 'sitoanorma' | 'neutral';
@@ -135,12 +132,17 @@ export interface Config {
     /** Con theme 'class': selettore che indica il tema scuro, provato su <html> e <body> (predefinito 'html.dark'). */
     darkSelector?: string;
     googleConsentMode?: boolean | GoogleConsentModeOptions;
-    /** Link «Banner gratuito di SitoANorma» in fondo alle preferenze (predefinito true); false toglie solo quel link. */
+    /** @deprecated Dalla 0.21.0 il credito non esiste più: l'opzione viene ignorata. */
     credit?: boolean;
-    /** Indirizzo del link del credito; se indicato, sostituisce quello predefinito con i parametri UTM. */
+    /** @deprecated Senza effetto dalla 0.21.0. */
     creditUrl?: string;
-    /** false: link del credito senza parametri UTM (predefinito true). */
+    /** @deprecated Senza effetto dalla 0.21.0. */
     creditUtm?: boolean;
+    /**
+     * Blocca lo scroll della pagina finché il banner di primo livello (o le preferenze aperte dal banner) attende la scelta,
+     * senza spostare il layout; il banner diventa modale (aria-modal, Tab non esce). Predefinito true; false lo disattiva.
+     */
+    lockScroll?: boolean;
     /** Mesi dopo i quali la scelta viene richiesta (predefinito 6). */
     maxAgeMonths?: number;
     /** Dominio del cookie legal_consent (es. ".esempio.it" per i sottodomini); predefinito: solo l'host. */
@@ -160,7 +162,7 @@ export interface Config {
     /** Messaggi di diagnostica in console anche fuori da localhost (predefinito false). */
     debug?: boolean;
     /**
-     * 'sitoanorma': logo, nome SitoANorma nell'intestazione e credito (predefinito in cookie-banner.min.js e nella build ESM);
+     * 'sitoanorma': logo, nome SitoANorma nell'intestazione (predefinito in cookie-banner.min.js e nella build ESM);
      * 'none': niente logo né nome. Non cambia colori né font: quelli dipendono da look, theme e dalle variabili --lc-*.
      */
     brand?: 'none' | 'sitoanorma';

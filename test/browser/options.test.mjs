@@ -203,7 +203,12 @@ test('animazioni: entrata e uscita del banner, dialog e pulsante, solo senza pre
   assert.match(t, /opacity/);
   assert.match(t, /transform/);
   await page.waitForFunction((s) => getComputedStyle(document.querySelector(s)).opacity === '1', prefs);
-  await page.click(`${prefs} [data-legal-action="reject"]`);
+  // con le preferenze aperte il banner è già nascosto, senza animazione d'uscita sovrapposta
+  assert.deepEqual(await page.$eval(banner, (e) => ({ hidden: e.hidden, leaving: e.hasAttribute('data-lc-leaving') })), { hidden: true, leaving: false });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction((s) => !document.querySelector(s).hidden, banner);
+  assert.equal(await page.$eval(banner, (e) => getComputedStyle(e).animationName), 'lc-in', "il banner ricompare con l'animazione di entrata");
+  await page.click(`${banner} [data-legal-action="reject"]`);
   // uscita: prima l'animazione (banner inerte), poi hidden
   const leaving = await page.$eval(banner, (e) => ({ hidden: e.hidden, leaving: e.hasAttribute('data-lc-leaving'), inert: e.inert, anim: getComputedStyle(e).animationName }));
   assert.deepEqual(leaving, { hidden: false, leaving: true, inert: true, anim: 'lc-out' });
@@ -331,16 +336,11 @@ test('Consent Mode: con lo snippet inline il default non viene inviato due volte
 
 // --- 11. credito, tipi di memoria, conteggio ---------------------------------------------------------------------------------
 
-test('credito: creditUtm false e creditUrl; credit false toglie solo il link in fondo alle preferenze', async () => {
-  let { page, context } = await pageWith(env, { config: { ...CATS, creditUtm: false } });
-  assert.equal(await page.getAttribute('.lc-credit a', 'href'), 'https://sitoanorma.it/');
-  await context.close();
-  ({ page, context } = await pageWith(env, { config: { ...CATS, creditUrl: 'https://sitoanorma.it/?ref=prova' } }));
-  assert.equal(await page.getAttribute('.lc-credit a', 'href'), 'https://sitoanorma.it/?ref=prova');
-  await context.close();
-  ({ page, context } = await pageWith(env, { config: { ...CATS, credit: false } }));
+test('credito rimosso: credit, creditUrl e creditUtm vengono ignorati senza errori; il logo resta', async () => {
+  const { page, context, errors } = await pageWith(env, { config: { ...CATS, credit: true, creditUrl: 'https://sitoanorma.it/?ref=prova', creditUtm: false } });
   assert.equal(await page.locator('.lc-credit').count(), 0);
   assert.equal(await page.locator(`${banner} .lc-logo, ${prefs} .lc-logo`).count(), 2, 'logo ancora nel banner e nelle preferenze');
+  assert.deepEqual(errors, []);
   await context.close();
 });
 

@@ -10,8 +10,6 @@ export interface UiContext {
   services: Service[];
   cookiePolicyUrl?: string;
   privacyPolicyUrl?: string;
-  credit: boolean;
-  creditHref: string;
   /** Tema applicato come data-lc-theme ('auto' = nessun attributo, segue prefers-color-scheme). */
   theme: 'auto' | 'light' | 'dark';
   maxAgeMonths: number;
@@ -159,7 +157,6 @@ export function renderPrefs(ctx: UiContext): HTMLDialogElement {
       h('div', { class: 'lc-p-body' }, [descP, list]),
       h('div', { class: 'lc-p-foot' }, [
         h('div', { class: 'lc-actions' }, [btn('reject', t.reject), btn('accept', t.accept), btn('save', t.save)]),
-        ctx.credit ? h('p', { class: 'lc-credit' }, [h('a', { href: ctx.creditHref }, [ctx.brand === 'sitoanorma' ? t.creditBrand : t.credit])]) : null,
       ]),
     ]),
   );

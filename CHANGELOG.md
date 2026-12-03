@@ -3,6 +3,35 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
+## [0.21.0] - 2026-12-03
+
+### Modifiche incompatibili
+
+- **Credito rimosso.** Il link «Banner di SitoANorma» / «Banner gratuito di SitoANorma» in fondo alle preferenze non
+  esiste più: tolti markup, CSS (`.lc-credit`), testi (`credit`, `creditBrand`) e le opzioni `credit`, `creditUrl`,
+  `creditUtm`. Se passate vengono ignorate senza errori (nei tipi sono `@deprecated`). Logo e nome SitoANorma
+  nell'intestazione restano e dipendono da `brand`.
+- **Scroll bloccato di default.** Finché il banner di primo livello attende la scelta la pagina non scorre (opzione
+  `lockScroll`, predefinita `true`; `false` per disattivarlo). Il banner diventa modale: `aria-modal="true"`, Tab non
+  esce dal banner, Esc non vale come scelta.
+- **Pulsante di riapertura solo logo di default.** Senza scritta visibile (resta per i lettori di schermo e nel
+  `title`); con `brand: 'none'` l'icona neutra. Per la scritta: `reopenButton: { label: true }`.
+
+### Aggiunto
+
+- Opzione `lockScroll`. Nessuno spostamento del layout: `scrollbar-gutter: stable` su `<html>` dove supportato,
+  altrimenti `padding-right` pari alla scrollbar misurata; su iOS `body` fisso con `top` negativo e ritorno alla stessa
+  posizione di scroll. Gli stili originali vengono ripristinati dopo la scelta.
+
+### Modificato
+
+- Aprendo «Personalizza» il banner di primo livello si nasconde subito (senza animazione di uscita sovrapposta); se le
+  preferenze si chiudono senza scegliere (X o Esc) ricompare con il focus, e lo scroll resta bloccato fino alla scelta.
+  Le preferenze aperte dal pulsante di riapertura dopo una scelta funzionano come prima.
+- Look `'sitoanorma'`: lo stack dei font include anche `"IBM Plex Sans Variable"` (Fontsource) e
+  `var(--font-plex)`, la variabile con cui sitoanorma.it carica IBM Plex Sans tramite i font di Astro. Nessun font
+  scaricato.
+
 ## [0.20.0] - 2026-12-03
 
 ### Modifiche incompatibili

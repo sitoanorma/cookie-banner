@@ -24,10 +24,10 @@ import { consentDefault, consentUpdate } from './gcm.ts';
 import { BLOCKED_SELECTOR, Blocker, categoriesOf } from './blocker.ts';
 import { focusables, h, isShown } from './dom.ts';
 import { renderBanner, renderPlaceholder, renderPrefs, renderReopen, renderStatus, type UiContext } from './ui.ts';
-import { DEFAULT_DARK_SELECTOR, creditHref, isDevHost, pickCategories, reopenSettings, throttle } from './options.ts';
+import { DEFAULT_DARK_SELECTOR, isDevHost, pickCategories, reopenSettings, throttle } from './options.ts';
 import CSS from './styles.css';
 
-export const VERSION = '0.20.0';
+export const VERSION = '0.21.0';
 
 declare global {
   interface Window {
@@ -94,6 +94,10 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
   /** Il pulsante di riapertura serve (c'è una scelta, o il banner non viene mostrato); la visibilità dipende anche da reopenHidden. */
   let reopenWanted = false;
   const scrollPadding = doc.documentElement.style.scrollPaddingBottom;
+  /** Banner di primo livello nascosto perché sono aperte le preferenze (prima della scelta). */
+  let bannerSuspended = false;
+  const lockScroll = config.lockScroll !== false;
+  let unlock: (() => void) | null = null;
 
   const granted = (cats: string[]) => !!state && cats.every((c) => isCategory(c) && state!.categories[c]);
 
@@ -180,10 +184,68 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     if (banner && isShown(banner)) doc.documentElement.style.scrollPaddingBottom = `${banner.getBoundingClientRect().height + 16}px`;
   };
 
+  /**
+   * Blocca lo scroll della pagina senza spostare il layout: overflow hidden su <html>, scrollbar-gutter stable dove c'è
+   * (altrimenti padding-right pari alla scrollbar misurata) e, su iOS, body fisso con top negativo. unlock() ripristina
+   * gli stili originali e la posizione di scroll.
+   */
+  const lock = () => {
+    if (!lockScroll || unlock) return;
+    const html = doc.documentElement;
+    const body = doc.body;
+    const hs = html.style;
+    const bs = body.style;
+    const saved = { overflow: hs.overflow, gutter: hs.getPropertyValue('scrollbar-gutter'), pad: hs.paddingRight, overscroll: hs.getPropertyValue('overscroll-behavior') };
+    const bar = w.innerWidth - html.clientWidth;
+    if (bar > 0) {
+      if (w.CSS?.supports?.('scrollbar-gutter: stable')) {
+        if (getComputedStyle(html).getPropertyValue('scrollbar-gutter').indexOf('stable') < 0) hs.setProperty('scrollbar-gutter', 'stable');
+      } else hs.paddingRight = `${(parseFloat(getComputedStyle(html).paddingRight) || 0) + bar}px`;
+    }
+    hs.overflow = 'hidden';
+    hs.setProperty('overscroll-behavior', 'none');
+    // iOS Safari ignora overflow hidden su <html>: body fisso nella posizione attuale, poi si torna allo stesso punto.
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const x = w.scrollX;
+    const y = w.scrollY;
+    const refOf = () => Array.from(body.children).find((el) => !/^(fixed|absolute)$/.test(getComputedStyle(el).position) && !(el as HTMLElement).hidden);
+    const refTop = ios ? (refOf()?.getBoundingClientRect().top ?? null) : null;
+    const savedBody = { position: bs.position, top: bs.top, left: bs.left, right: bs.right, width: bs.width };
+    if (ios) {
+      bs.position = 'fixed';
+      bs.top = `${-y}px`;
+      bs.left = `${-x}px`;
+      bs.right = '0';
+      bs.width = '100%';
+      // Il body fisso può cambiare la fusione dei margini: si corregge top con lo spostamento del primo elemento in flusso.
+      const ref = refOf();
+      if (ref) {
+        const delta = ref.getBoundingClientRect().top - (refTop ?? 0);
+        if (refTop !== null && delta) bs.top = `${-y - delta}px`;
+      }
+    }
+    unlock = () => {
+      unlock = null;
+      hs.overflow = saved.overflow;
+      hs.paddingRight = saved.pad;
+      if (saved.gutter) hs.setProperty('scrollbar-gutter', saved.gutter);
+      else hs.removeProperty('scrollbar-gutter');
+      if (saved.overscroll) hs.setProperty('overscroll-behavior', saved.overscroll);
+      else hs.removeProperty('overscroll-behavior');
+      if (ios) {
+        Object.assign(bs, savedBody);
+        w.scrollTo(x, y);
+      }
+    };
+  };
+
   const showBanner = () => {
     if (!banner) return;
     leaving?.();
     banner.hidden = false;
+    bannerSuspended = false;
+    if (lockScroll) banner.setAttribute('aria-modal', 'true');
+    lock();
     showReopen(false);
     // WCAG 2.4.11: il banner fisso non deve coprire l'elemento con il focus; lo spazio in fondo fa scorrere la pagina sopra.
     if (typeof ResizeObserver !== 'undefined' && !resize) {
@@ -224,6 +286,7 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     resize?.disconnect();
     resize = null;
     doc.documentElement.style.scrollPaddingBottom = scrollPadding;
+    if (!bannerSuspended) unlock?.();
   };
 
   const boxes = (): HTMLInputElement[] => {
@@ -241,8 +304,26 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     }
   };
 
+  /** Con lo scroll bloccato il banner è modale: Tab gira tra i suoi comandi, Esc non fa nulla (non vale come scelta). */
+  const bannerTrap = (e: KeyboardEvent) => {
+    if (!lockScroll || !banner || leaving || !isShown(banner) || e.key !== 'Tab') return;
+    const f = focusables(banner);
+    if (!f.length) return;
+    const first = f[0]!;
+    const last = f[f.length - 1]!;
+    const inside = banner.contains(doc.activeElement);
+    if (!inside || (e.shiftKey && (doc.activeElement === first || doc.activeElement === banner))) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    } else if (!e.shiftKey && doc.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   const trap = (e: KeyboardEvent) => {
-    if (!prefsOpen || !prefs) return;
+    if (!prefsOpen) return bannerTrap(e);
+    if (!prefs) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       closePrefs();
@@ -269,6 +350,13 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     syncBoxes();
     if (!prefsOpen) opener = from instanceof HTMLElement ? from : (doc.activeElement as HTMLElement | null);
     prefsOpen = true;
+    // Prima della scelta il banner si nasconde subito (senza animazione di uscita) e ricompare se le preferenze si chiudono
+    // senza scegliere; lo scroll resta bloccato.
+    if (banner && isShown(banner) && !state) {
+      leaving?.();
+      bannerSuspended = true;
+      banner.hidden = true;
+    }
     if (prefs instanceof HTMLDialogElement) {
       if (!prefs.open) prefs.showModal();
     } else prefs.hidden = false;
@@ -281,6 +369,12 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     prefsOpen = false;
     if (!(prefs instanceof HTMLDialogElement) && prefs) prefs.hidden = true;
     if (!restoreFocus) return;
+    if (bannerSuspended && banner) {
+      showBanner();
+      opener = null;
+      banner.focus({ preventScroll: true });
+      return;
+    }
     if (isShown(opener)) opener.focus();
     else if (banner && isShown(banner)) banner.focus();
     opener = null;
@@ -292,10 +386,9 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       if (prefs instanceof HTMLDialogElement && prefs.open) prefs.close();
       return;
     }
-    if (prefs instanceof HTMLDialogElement) {
-      afterPrefsClosed(restoreFocus);
-      if (prefs.open) prefs.close();
-    } else afterPrefsClosed(restoreFocus);
+    // Prima close(), che rimette il focus dov'era prima di showModal(); poi il focus voluto (opener o banner).
+    if (prefs instanceof HTMLDialogElement && prefs.open) prefs.close();
+    afterPrefsClosed(restoreFocus);
   };
 
   // --- registro della prova del consenso (opzione record): mai bloccante, gli errori finiscono solo in console ---------
@@ -343,7 +436,9 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     clearCookies(CATEGORIES.filter((c) => !next.categories[c]));
     const restore = keepFocus ? null : (opener ?? bannerOpener);
     closePrefs(false);
+    bannerSuspended = false;
     hideBanner();
+    unlock?.();
     showReopen(true);
     if (gcm) consentUpdate(w, next.categories);
     blocker?.scan();
@@ -355,6 +450,13 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     emitConsent(next);
     // Focus: torna a chi ha aperto (pulsante reopen, segnaposto…); altrimenti resta all'inizio della pagina, dov'era il banner.
     if (restore instanceof HTMLElement && restore !== doc.body && isShown(restore)) restore.focus();
+    else if (!keepFocus && (!doc.activeElement || doc.activeElement === doc.body || prefs?.contains(doc.activeElement) || banner?.contains(doc.activeElement))) {
+      // Il focus era nel banner o nelle preferenze, ora nascosti: il Tab riparte dall'inizio della pagina, dov'era il banner.
+      const anchor = h('span', { tabindex: '-1' });
+      doc.body.prepend(anchor);
+      anchor.focus({ preventScroll: true });
+      anchor.remove();
+    }
     opener = null;
     bannerOpener = null;
     // TODO(LEGAL-REVIEW): revoca. Gli script già eseguiti non si possono fermare: la pagina si ricarica (predefinito) e i
@@ -433,8 +535,6 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       services,
       cookiePolicyUrl: config.cookiePolicyUrl,
       privacyPolicyUrl: config.privacyPolicyUrl,
-      credit: config.credit !== false,
-      creditHref: creditHref(config),
       brand: config.brand ?? 'none',
       brandName: config.brandName !== false,
       look: config.look === 'neutral' ? 'neutral' : 'sitoanorma',

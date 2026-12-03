@@ -6,8 +6,6 @@ export interface UiContext {
     services: Service[];
     cookiePolicyUrl?: string;
     privacyPolicyUrl?: string;
-    credit: boolean;
-    creditHref: string;
     /** Tema applicato come data-lc-theme ('auto' = nessun attributo, segue prefers-color-scheme). */
     theme: 'auto' | 'light' | 'dark';
     maxAgeMonths: number;

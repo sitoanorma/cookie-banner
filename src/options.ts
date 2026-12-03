@@ -2,8 +2,6 @@
 import type { Category, Config, ReopenPosition } from './types.ts';
 import { CATEGORIES } from './state.ts';
 
-export const CREDIT_URL = 'https://sitoanorma.it/?utm_source=banner&utm_medium=credit';
-export const CREDIT_URL_PLAIN = 'https://sitoanorma.it/';
 export const DEFAULT_DARK_SELECTOR = 'html.dark';
 
 export interface ReopenSettings {
@@ -11,23 +9,17 @@ export interface ReopenSettings {
   label: boolean;
 }
 
-/** Pulsante di riapertura: null se spento. Predefinito 'bottom-right' solo con brand 'sitoanorma'. */
+/** Pulsante di riapertura: null se spento. Solo logo/icona salvo label: true. Predefinito 'bottom-right' solo con brand 'sitoanorma'. */
 export function reopenSettings(config: Pick<Config, 'reopenButton' | 'brand'>): ReopenSettings | null {
   const r = config.reopenButton;
   if (r === false) return null;
   const fallback: ReopenPosition = config.brand === 'sitoanorma' ? 'bottom-right' : 'bottom-left';
-  if (r === 'bottom-left' || r === 'bottom-right') return { position: r, label: true };
+  if (r === 'bottom-left' || r === 'bottom-right') return { position: r, label: false };
   if (r && typeof r === 'object') {
     const position = r.position === 'bottom-left' || r.position === 'bottom-right' ? r.position : fallback;
-    return { position, label: r.label !== false };
+    return { position, label: r.label === true };
   }
-  return { position: fallback, label: true };
-}
-
-/** Indirizzo del link del credito. */
-export function creditHref(config: Pick<Config, 'creditUrl' | 'creditUtm'>): string {
-  if (config.creditUrl) return config.creditUrl;
-  return config.creditUtm === false ? CREDIT_URL_PLAIN : CREDIT_URL;
+  return { position: fallback, label: false };
 }
 
 /**

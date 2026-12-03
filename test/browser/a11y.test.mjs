@@ -64,11 +64,13 @@ test('solo tastiera: Personalizza → preferenze (focus dentro, Tab resta nel di
     a = await activeInfo(page);
     assert.ok(a && (a.inPrefs || a.tag === 'BODY'), `focus fuori dalle preferenze: ${fmt(a)}`);
   }
+  assert.ok(!(await page.isVisible(banner)), 'con le preferenze aperte il banner è nascosto');
   await page.keyboard.press('Escape');
   assert.ok(!(await page.isVisible(prefs)), 'Esc chiude');
-  assert.ok(await page.isVisible(banner), 'senza scelta il banner resta');
-  assert.equal((await activeInfo(page)).action, 'settings', 'focus restituito a Personalizza');
+  assert.ok(await page.isVisible(banner), 'senza scelta il banner ricompare');
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-legal')), 'cookie-banner', 'focus sul banner');
   // Spazio sulla casella, Invio su Salva
+  await page.focus(`${banner} [data-legal-action="settings"]`);
   await page.keyboard.press('Enter');
   await page.focus(`${prefs} input[data-legal-category="marketing"]`);
   await page.keyboard.press('Space');
