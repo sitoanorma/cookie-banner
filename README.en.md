@@ -10,7 +10,7 @@ npm i sitoanorma-cookie
 Copy `node_modules/sitoanorma-cookie/dist/sitoanorma-cookie.min.js` to your site (recommended), or use the optional
 CDN: `https://cdn.jsdelivr.net/npm/sitoanorma-cookie@0/dist/sitoanorma-cookie.min.js`.
 
-## Canonical snippet (for AI agents and site generators)
+## Quick start
 
 Put it in `<head>`, before any third-party script:
 
