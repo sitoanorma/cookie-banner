@@ -27,7 +27,7 @@ import { renderBanner, renderPlaceholder, renderPrefs, renderReopen, renderStatu
 import { DEFAULT_DARK_SELECTOR, creditHref, isDevHost, pickCategories, reopenSettings, throttle } from './options.ts';
 import CSS from './styles.css';
 
-export const VERSION = '0.19.0';
+export const VERSION = '0.20.0';
 
 declare global {
   interface Window {
@@ -437,6 +437,7 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       creditHref: creditHref(config),
       brand: config.brand ?? 'none',
       brandName: config.brandName !== false,
+      look: config.look === 'neutral' ? 'neutral' : 'sitoanorma',
       theme: theme === 'class' ? classTheme() : theme,
       maxAgeMonths,
     };

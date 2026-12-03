@@ -16,6 +16,8 @@ export interface UiContext {
   theme: 'auto' | 'light' | 'dark';
   maxAgeMonths: number;
   brand: 'none' | 'sitoanorma';
+  /** Aspetto: 'neutral' diventa data-lc-look="neutral"; 'sitoanorma' è l'aspetto del CSS senza attributo. */
+  look: 'sitoanorma' | 'neutral';
   brandName: boolean;
 }
 
@@ -24,6 +26,7 @@ export const BRAND_NAME = 'SitoANorma';
 const themed = <E extends HTMLElement>(ctx: UiContext, el: E): E => {
   if (ctx.theme !== 'auto') el.setAttribute('data-lc-theme', ctx.theme);
   if (ctx.brand !== 'none') el.setAttribute('data-lc-brand', ctx.brand);
+  if (ctx.look === 'neutral') el.setAttribute('data-lc-look', 'neutral');
   return el;
 };
 

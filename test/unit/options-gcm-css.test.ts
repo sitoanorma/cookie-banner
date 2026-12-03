@@ -91,7 +91,6 @@ test('CSS: le regole sull\'elemento .lc non superano la specificità di una clas
 
 test('CSS: il brand non imposta colori, font né bordi; il logo ha un colore fisso', () => {
   assert.doesNotMatch(css, /data-lc-brand/);
-  assert.doesNotMatch(css, /IBM Plex/);
   assert.match(css, /--lc-brand-name-color/);
   assert.match(css, /--lc-brand-name-size/);
   const dom = readFileSync(new URL('src/dom.ts', root), 'utf8');
@@ -193,4 +192,19 @@ test('package.json: ogni export ha i tipi, ./css compreso', () => {
     if (existsSync(new URL('dist/', root))) assert.ok(existsSync(new URL(types!, root)), `${types} manca in dist (npm run build)`);
   }
   assert.equal(pkg.exports['./css'].default, './dist/cookie-banner.css');
+});
+
+test('CSS: look sitoanorma senza attributo, look neutral con data-lc-look, entrambi dentro :where()', () => {
+  const root = css.slice(css.indexOf(':where(.lc) {'), css.indexOf('}', css.indexOf(':where(.lc) {')));
+  assert.match(root, /--lc-accent: #1a56db/);
+  assert.match(root, /--lc-fg: #0b1f4d/);
+  assert.match(root, /--lc-surface: #f2f6fe/);
+  assert.match(root, /--lc-font: "IBM Plex Sans", system-ui/);
+  assert.match(css, /:where\(\.lc\[data-lc-look="neutral"\]\) \{[^}]*--lc-font: system-ui/);
+  assert.match(css, /:where\(\.lc\[data-lc-look="neutral"\]\[data-lc-theme="dark"\]\)/);
+  assert.match(css, /:where\(\.lc\[data-lc-look="neutral"\]:not\(\[data-lc-theme="light"\]\)\)/);
+  // nessun font scaricato
+  assert.doesNotMatch(css, /@font-face|@import|url\(/);
+  // ogni regola che nomina data-lc-look lo fa dentro :where()
+  for (const r of selectors(css)) if (r.sel.includes('data-lc-look')) assert.match(r.sel, /^:where\(/, r.sel);
 });

@@ -1,6 +1,6 @@
 /** Il banner: stato, comandi data-legal-action, preferenze, blocco, API window.legalConsent ed evento legal:consent. */
 import type { Config, LegalConsentApi } from './types.ts';
-export declare const VERSION = "0.19.0";
+export declare const VERSION = "0.20.0";
 declare global {
     interface Window {
         legalConsent?: LegalConsentApi & {

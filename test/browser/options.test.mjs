@@ -32,6 +32,55 @@ test('brand: cambia solo logo, nome e credito; colori, font e bordi sono gli ste
   assert.deepEqual(await look('sitoanorma'), await look('none'));
 });
 
+const computed = (page) =>
+  page.$eval(banner, (e) => {
+    const c = getComputedStyle(e);
+    const b = getComputedStyle(e.querySelector('[data-legal-action="accept"]'));
+    return { fg: c.color, font: c.fontFamily, borderTop: c.borderTopWidth, btn: b.backgroundColor, look: e.getAttribute('data-lc-look') };
+  });
+
+test("look: predefinito 'sitoanorma' (blu #1a56db, testo #0b1f4d, IBM Plex Sans), 'neutral' con data-lc-look", async () => {
+  let r = await pageWith(env, { config: CATS });
+  assert.deepEqual(await computed(r.page), { fg: 'rgb(11, 31, 77)', font: (await computed(r.page)).font, borderTop: '4px', btn: 'rgb(26, 86, 219)', look: null });
+  assert.match((await computed(r.page)).font, /^"IBM Plex Sans"/);
+  await r.context.close();
+  r = await pageWith(env, { config: { ...CATS, look: 'neutral' } });
+  const n = await computed(r.page);
+  assert.equal(n.look, 'neutral');
+  assert.equal(n.btn, 'rgb(29, 78, 216)');
+  assert.equal(n.borderTop, '1px');
+  assert.doesNotMatch(n.font, /IBM Plex/);
+  await r.context.close();
+});
+
+test('look, theme e brand indipendenti: il brand non cambia il look, il tema scuro vale per entrambi i look', async () => {
+  const get = async (config, build) => {
+    const { page, context } = await pageWith(env, { config: { ...CATS, ...config }, build });
+    const s = await computed(page);
+    await context.close();
+    return s;
+  };
+  assert.deepEqual(await get({ look: 'neutral', brand: 'sitoanorma' }), await get({ look: 'neutral', brand: 'none' }));
+  assert.deepEqual(await get({ brand: 'none' }), await get({ brand: 'sitoanorma' }));
+  assert.equal((await get({ theme: 'dark' })).btn, 'rgb(143, 176, 247)');
+  assert.equal((await get({ theme: 'dark', look: 'neutral' })).btn, 'rgb(155, 188, 255)');
+  // build neutra: look 'neutral' e nessun brand
+  const neutral = await get({}, 'neutral');
+  assert.equal(neutral.look, 'neutral');
+  assert.equal(neutral.btn, 'rgb(29, 78, 216)');
+});
+
+test('le variabili --lc-* del sito vincono su entrambi i look', async () => {
+  const site = '<style>.lc { --lc-accent: rgb(10, 120, 60); --lc-fg: rgb(4, 5, 6); }</style>';
+  for (const look of ['sitoanorma', 'neutral']) {
+    const { page, context } = await pageWith(env, { config: { ...CATS, look }, head: site });
+    const s = await computed(page);
+    assert.equal(s.btn, 'rgb(10, 120, 60)', look);
+    assert.equal(s.fg, 'rgb(4, 5, 6)', look);
+    await context.close();
+  }
+});
+
 test('una regola .lc { } del sito vince senza .lc.lc; lo <style> del banner è il primo dell\'<head>', async () => {
   const site = '<style>.lc { --lc-accent: rgb(10, 120, 60); background-color: rgb(1, 2, 3); padding: 7px; } .lc-reopen { border-radius: 3px; }</style>';
   const { page, context } = await pageWith(env, { config: { ...CATS, reopenButton: { label: false } }, head: site });

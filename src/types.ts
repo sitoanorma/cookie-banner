@@ -137,7 +137,13 @@ export interface Config {
   reopenButton?: ReopenPosition | false | ReopenButtonOptions;
   /** Nasconde il pulsante di riapertura quando restituisce true; rivalutata su scroll e resize. */
   reopenHidden?: () => boolean;
-  /** 'auto' segue prefers-color-scheme; 'class' segue darkSelector sull'elemento radice. */
+  /**
+   * Aspetto: 'sitoanorma' (predefinito: blu #1a56db, superfici #f2f6fe, IBM Plex Sans se il sito lo carica) oppure
+   * 'neutral' (grigi e blu sobrio, font di sistema). Indipendente da theme (chiaro/scuro) e da brand (logo, nome, credito).
+   * Le variabili --lc-* e le regole .lc del sito vincono in entrambi i casi.
+   */
+  look?: 'sitoanorma' | 'neutral';
+  /** Chiaro o scuro: 'auto' segue prefers-color-scheme; 'class' segue darkSelector sull'elemento radice. */
   theme?: 'auto' | 'light' | 'dark' | 'class';
   /** Con theme 'class': selettore che indica il tema scuro, provato su <html> e <body> (predefinito 'html.dark'). */
   darkSelector?: string;
@@ -168,7 +174,7 @@ export interface Config {
   debug?: boolean;
   /**
    * 'sitoanorma': logo, nome SitoANorma nell'intestazione e credito (predefinito in cookie-banner.min.js e nella build ESM);
-   * 'none': niente logo né nome. Non cambia colori né font: quelli dipendono da theme e dalle variabili --lc-*.
+   * 'none': niente logo né nome. Non cambia colori né font: quelli dipendono da look, theme e dalle variabili --lc-*.
    */
   brand?: 'none' | 'sitoanorma';
   /** Con brand 'sitoanorma': false mostra solo il logo, senza la riga «SitoANorma» (predefinito true). */

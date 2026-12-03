@@ -41,8 +41,9 @@ test('sitoanorma: logo, nome, credito con UTM e reopen in basso a destra', async
   assert.equal(await page.locator('.lc-reopen .lc-logo').count(), 1);
   assert.equal(await page.getAttribute(`${prefs} .lc-credit a`, 'href'), 'https://sitoanorma.it/?utm_source=banner&utm_medium=credit');
   assert.equal((await page.textContent(`${prefs} .lc-credit`)).trim(), 'Banner di SitoANorma');
-  // il brand non impone più il font: resta quello di --lc-font
-  assert.doesNotMatch(await page.$eval(banner, (e) => getComputedStyle(e).fontFamily), /IBM Plex Sans/);
+  // look predefinito 'sitoanorma': IBM Plex Sans in testa allo stack (usato solo se il sito lo carica)
+  assert.match(await page.$eval(banner, (e) => getComputedStyle(e).fontFamily), /^"IBM Plex Sans"/);
+  assert.equal(await page.getAttribute(banner, 'data-lc-look'), null);
   await context.close();
 });
 

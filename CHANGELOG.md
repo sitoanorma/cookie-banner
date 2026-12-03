@@ -3,6 +3,24 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
+## [0.20.0] - 2026-12-03
+
+### Modifiche incompatibili
+
+- **Cambia l'aspetto predefinito.** Senza opzioni il banner ha ora l'aspetto di sitoanorma.it (look `'sitoanorma'`):
+  blu `#1a56db`, testo `#0b1f4d`, superfici `#f2f6fe`, IBM Plex Sans se il sito lo carica (nessun font scaricato),
+  striscia blu sopra il banner, intestazione e piede delle preferenze su fondo azzurro, «Personalizza» con il bordo blu,
+  varianti chiara e scura. Nella 0.19.0 il predefinito era l'aspetto neutro: per tenerlo, `look: 'neutral'`.
+  La build `cookie-banner.neutral.min.js` resta neutra (`look: 'neutral'`, `brand: 'none'`).
+
+### Aggiunto
+
+- Opzione `look: 'sitoanorma' | 'neutral'`, indipendente da `theme` (chiaro/scuro) e da `brand` (logo, nome, credito).
+  Il look neutro mette `data-lc-look="neutral"` sugli elementi `.lc`. Gli stili dei look sono dentro `:where()`: le
+  variabili `--lc-*` e le regole `.lc { }` del sito vincono sempre.
+- Variabili `--lc-title-weight`, `--lc-title-tracking`, `--lc-banner-top`, `--lc-banner-top-color`, `--lc-panel-bg`,
+  `--lc-alt-border`, `--lc-alt-fg`.
+
 ## [0.19.0] - 2026-12-03
 
 ### Modifiche incompatibili

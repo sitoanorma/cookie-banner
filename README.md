@@ -41,7 +41,7 @@ Copia `dist/cookie-banner.min.js` tra i file statici del sito, oppure usa il CDN
 | File | Contenuto |
 | --- | --- |
 | `dist/cookie-banner.min.js` | Parte da solo, con logo e credito SitoANorma (`brand: 'sitoanorma'`). Export `./min`. |
-| `dist/cookie-banner.neutral.min.js` | Parte da solo, senza logo (`brand: 'none'`). Export `./neutral`. |
+| `dist/cookie-banner.neutral.min.js` | Parte da solo, aspetto neutro e senza logo (`look: 'neutral'`, `brand: 'none'`). Export `./neutral`. |
 | `dist/cookie-banner.esm.js` | Modulo ES: `import { init } from '@sitoanorma/cookie-banner'`. Brand predefinito `'sitoanorma'`. |
 | `dist/cookie-banner.css` | Lo stesso CSS che il banner inserisce da solo. Export `./css`, con i tipi. |
 
@@ -102,6 +102,7 @@ init({ policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy' });
 | `categories` | trovate | Categorie da chiedere, es. `['analytics', 'marketing']`. Se manca: quelle di `services` e degli elementi `data-legal-category`. |
 | `brand` | `'sitoanorma'` | `'sitoanorma'`: logo, nome e credito SitoANorma. `'none'`: niente logo né nome. Non cambia i colori. Nella build `neutral` è `'none'`. |
 | `brandName` | `true` | Con `brand: 'sitoanorma'`, `false` mostra solo il logo, senza la riga «SitoANorma». |
+| `look` | `'sitoanorma'` | Aspetto: `'sitoanorma'` (blu, superfici azzurre, IBM Plex Sans se il sito lo carica) o `'neutral'` (grigi, font di sistema). Nella build `neutral` è `'neutral'`. |
 | `theme` | `'auto'` | `'auto'` (segue il sistema), `'light'`, `'dark'`, `'class'` (segue `darkSelector`). |
 | `darkSelector` | `'html.dark'` | Con `theme: 'class'`, selettore del tema scuro, provato su `<html>` e `<body>`. |
 | `reopenButton` | vedi sotto | `'bottom-left'`, `'bottom-right'`, `{ position, label: false }` (solo icona) o `false`. |
@@ -132,8 +133,28 @@ almeno una voce indica `type`, compare anche la colonna «Tipo». Il sommario di
 
 ## Aspetto e temi
 
-**Brand e tema sono indipendenti.** `brand` decide solo logo, nome e credito; colori, font, bordi e ombre vengono da
-`theme` e dalle variabili CSS. Il logo SitoANorma ha sempre il suo blu (`#1a56db`), in ogni tema.
+Tre opzioni indipendenti:
+
+| Opzione | Decide | Valori |
+| --- | --- | --- |
+| `look` | Palette, font, bordi, pulsanti | `'sitoanorma'` (predefinito), `'neutral'` |
+| `theme` | Chiaro o scuro | `'auto'`, `'light'`, `'dark'`, `'class'` |
+| `brand` | Logo, nome «SitoANorma», credito | `'sitoanorma'`, `'none'` |
+
+Il look `'sitoanorma'` riprende sitoanorma.it: blu `#1a56db`, testo `#0b1f4d`, superfici `#f2f6fe`, striscia blu sopra
+il banner, intestazione e piede delle preferenze su fondo azzurro, «Personalizza» con il bordo blu. Il font è IBM Plex
+Sans se il sito lo carica già, altrimenti quello di sistema: il banner non scarica font. Il look `'neutral'` usa grigi,
+un blu sobrio e il font di sistema. Entrambi hanno la variante chiara e scura e superano i controlli di contrasto
+(axe-core). Il logo SitoANorma ha sempre il suo blu (`#1a56db`), in ogni look e tema.
+
+Per l'aspetto neutro:
+
+```js
+LegalConsent.init({ look: 'neutral' });            // con o senza logo: brand resta a parte
+```
+
+oppure la build `cookie-banner.neutral.min.js`, che è già `look: 'neutral'` e `brand: 'none'`. Il look neutro mette
+`data-lc-look="neutral"` sugli elementi `.lc`; il look `'sitoanorma'` non mette attributi.
 
 Con `brand: 'sitoanorma'` l'intestazione del banner e delle preferenze ha il logo, alto quanto due righe, e accanto
 «SitoANorma» in piccolo sopra il titolo. Il nome del dialog per i lettori di schermo è solo il titolo.
@@ -154,10 +175,11 @@ I colori sono variabili CSS. Una regola `.lc { }` del sito basta, senza `!import
 .lc { --lc-accent: #0b6e4f; --lc-accent-hover: #095c42; --lc-radius: 0; --lc-font: inherit; }
 ```
 
-Disponibili: `--lc-bg`, `--lc-fg`, `--lc-muted`, `--lc-border`, `--lc-surface`, `--lc-accent`, `--lc-accent-hover`,
+Le variabili valgono per entrambi i look e vincono sempre sui loro valori. Disponibili: `--lc-bg`, `--lc-fg`, `--lc-muted`, `--lc-border`, `--lc-surface`, `--lc-accent`, `--lc-accent-hover`,
 `--lc-accent-fg`, `--lc-link`, `--lc-focus`, `--lc-overlay`, `--lc-radius`, `--lc-btn-radius`, `--lc-shadow`,
-`--lc-font`, `--lc-z`, `--lc-duration`, `--lc-ease`, `--lc-brand-name-color`, `--lc-brand-name-size`,
-`--lc-reopen-size`.
+`--lc-font`, `--lc-title-weight`, `--lc-title-tracking`, `--lc-banner-top`, `--lc-banner-top-color`,
+`--lc-panel-bg`, `--lc-alt-border`, `--lc-alt-fg`, `--lc-z`, `--lc-duration`, `--lc-ease`, `--lc-brand-name-color`,
+`--lc-brand-name-size`, `--lc-reopen-size`.
 
 ### Tema scuro
 

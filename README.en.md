@@ -41,7 +41,7 @@ Copy `dist/cookie-banner.min.js` to your static files, or use the CDN:
 | File | Contents |
 | --- | --- |
 | `dist/cookie-banner.min.js` | Starts on its own, with the SitoANorma logo and credit (`brand: 'sitoanorma'`). Export `./min`. |
-| `dist/cookie-banner.neutral.min.js` | Starts on its own, without the logo (`brand: 'none'`). Export `./neutral`. |
+| `dist/cookie-banner.neutral.min.js` | Starts on its own, neutral look and no logo (`look: 'neutral'`, `brand: 'none'`). Export `./neutral`. |
 | `dist/cookie-banner.esm.js` | ES module: `import { init } from '@sitoanorma/cookie-banner'`. Default brand `'sitoanorma'`. |
 | `dist/cookie-banner.css` | The same CSS the banner injects by itself. Export `./css`, with types. |
 
@@ -103,6 +103,7 @@ init({ lang: 'en', policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy
 | `categories` | found | Categories to ask for, e.g. `['analytics', 'marketing']`. If missing: those of `services` and of the `data-legal-category` elements. |
 | `brand` | `'sitoanorma'` | `'sitoanorma'`: SitoANorma logo, name and credit. `'none'`: no logo or name. Does not change colours. `'none'` in the `neutral` build. |
 | `brandName` | `true` | With `brand: 'sitoanorma'`, `false` shows only the logo, without the "SitoANorma" line. |
+| `look` | `'sitoanorma'` | Look: `'sitoanorma'` (blue, light blue surfaces, IBM Plex Sans if the site loads it) or `'neutral'` (greys, system font). `'neutral'` in the `neutral` build. |
 | `theme` | `'auto'` | `'auto'` (follows the system), `'light'`, `'dark'`, `'class'` (follows `darkSelector`). |
 | `darkSelector` | `'html.dark'` | With `theme: 'class'`, the dark-theme selector, matched on `<html>` and `<body>`. |
 | `reopenButton` | see below | `'bottom-left'`, `'bottom-right'`, `{ position, label: false }` (icon only) or `false`. |
@@ -133,8 +134,28 @@ and, if at least one item sets `type`, a "Type" column appears too. The summary 
 
 ## Look and themes
 
-**Brand and theme are independent.** `brand` only decides the logo, the name and the credit; colours, fonts, borders and
-shadows come from `theme` and the CSS variables. The SitoANorma logo always keeps its blue (`#1a56db`), in every theme.
+Three independent options:
+
+| Option | Decides | Values |
+| --- | --- | --- |
+| `look` | Palette, font, borders, buttons | `'sitoanorma'` (default), `'neutral'` |
+| `theme` | Light or dark | `'auto'`, `'light'`, `'dark'`, `'class'` |
+| `brand` | Logo, "SitoANorma" name, credit | `'sitoanorma'`, `'none'` |
+
+The `'sitoanorma'` look follows sitoanorma.it: blue `#1a56db`, text `#0b1f4d`, surfaces `#f2f6fe`, a blue strip above
+the banner, light blue header and footer in the preferences, "Customise" with a blue border. The font is IBM Plex Sans
+if the site already loads it, otherwise the system font: the banner downloads no fonts. The `'neutral'` look uses
+greys, a plain blue and the system font. Both have light and dark variants and pass the contrast checks (axe-core). The
+SitoANorma logo always keeps its blue (`#1a56db`), in every look and theme.
+
+For the neutral look:
+
+```js
+LegalConsent.init({ look: 'neutral' });            // with or without the logo: brand is separate
+```
+
+or the `cookie-banner.neutral.min.js` build, which is already `look: 'neutral'` and `brand: 'none'`. The neutral look
+sets `data-lc-look="neutral"` on the `.lc` elements; the `'sitoanorma'` look sets no attribute.
 
 With `brand: 'sitoanorma'` the header of the banner and of the preferences shows the logo, two lines tall, and next to
 it a small "SitoANorma" line above the title. The dialog's accessible name is the title only.
@@ -155,10 +176,11 @@ Colours are CSS variables. A plain `.lc { }` rule on your site is enough, with n
 .lc { --lc-accent: #0b6e4f; --lc-accent-hover: #095c42; --lc-radius: 0; --lc-font: inherit; }
 ```
 
-Available: `--lc-bg`, `--lc-fg`, `--lc-muted`, `--lc-border`, `--lc-surface`, `--lc-accent`, `--lc-accent-hover`,
+Variables apply to both looks and always win over their values. Available: `--lc-bg`, `--lc-fg`, `--lc-muted`, `--lc-border`, `--lc-surface`, `--lc-accent`, `--lc-accent-hover`,
 `--lc-accent-fg`, `--lc-link`, `--lc-focus`, `--lc-overlay`, `--lc-radius`, `--lc-btn-radius`, `--lc-shadow`,
-`--lc-font`, `--lc-z`, `--lc-duration`, `--lc-ease`, `--lc-brand-name-color`, `--lc-brand-name-size`,
-`--lc-reopen-size`.
+`--lc-font`, `--lc-title-weight`, `--lc-title-tracking`, `--lc-banner-top`, `--lc-banner-top-color`,
+`--lc-panel-bg`, `--lc-alt-border`, `--lc-alt-fg`, `--lc-z`, `--lc-duration`, `--lc-ease`, `--lc-brand-name-color`,
+`--lc-brand-name-size`, `--lc-reopen-size`.
 
 ### Dark theme
 
