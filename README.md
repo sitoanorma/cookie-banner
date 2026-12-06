@@ -9,12 +9,12 @@
 <p align="center">
   Il banner dei cookie gratuito di <a href="https://sitoanorma.it/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=cookie-banner"><strong>SitoANorma</strong></a>,
   per siti italiani a norma del Garante privacy e del GDPR.<br>
-  Open source, senza dipendenze, senza richieste esterne.
+  Source-available, senza dipendenze, senza richieste esterne.
 </p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@sitoanorma/cookie-banner"><img src="https://img.shields.io/npm/v/@sitoanorma/cookie-banner?color=1a56db" alt="npm"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/npm/l/@sitoanorma/cookie-banner?color=1a56db" alt="Licenza MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/@sitoanorma/cookie-banner?color=1a56db" alt="Licenza FSL-1.1-MIT"></a>
   <a href="https://sitoanorma.it/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=cookie-banner"><img src="https://img.shields.io/badge/sitoanorma.it-controlla_il_tuo_sito-1a56db" alt="sitoanorma.it"></a>
 </p>
 
@@ -437,4 +437,4 @@ del sito. Per controllare un sito: [sitoanorma.it](https://sitoanorma.it).
 
 ## Licenza
 
-MIT © [Magazzini UFO](https://magazziniufo.it)
+Source-available ([FSL-1.1-MIT](LICENSE)) © [Magazzini UFO](https://magazziniufo.it): uso libero sui propri siti e progetti, vietato offrirlo come prodotto o servizio concorrente; ogni versione diventa MIT dopo 2 anni.

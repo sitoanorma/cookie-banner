@@ -5,6 +5,10 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le v
 
 ## [0.22.0] - 2026-12-06
 
+### Licenza
+
+- Licenza cambiata da MIT a FSL-1.1-MIT (source-available, diventa MIT dopo 2 anni). Le versioni già pubblicate su npm restano MIT.
+
 ### Aggiunto
 
 - **Credito di nuovo nelle preferenze.** In fondo al pannello delle preferenze (mai nel banner di primo livello) c'è il

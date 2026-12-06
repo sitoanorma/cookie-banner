@@ -9,12 +9,12 @@
 <p align="center">
   The free cookie banner by <a href="https://sitoanorma.it/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=cookie-banner"><strong>SitoANorma</strong></a>,
   built for the Italian Garante privacy guidelines and the GDPR.<br>
-  Open source, no dependencies, no external requests.
+  Source-available, no dependencies, no external requests.
 </p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@sitoanorma/cookie-banner"><img src="https://img.shields.io/npm/v/@sitoanorma/cookie-banner?color=1a56db" alt="npm"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/npm/l/@sitoanorma/cookie-banner?color=1a56db" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/@sitoanorma/cookie-banner?color=1a56db" alt="FSL-1.1-MIT license"></a>
   <a href="https://sitoanorma.it/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=cookie-banner"><img src="https://img.shields.io/badge/sitoanorma.it-check_your_site-1a56db" alt="sitoanorma.it"></a>
 </p>
 
@@ -441,4 +441,4 @@ To check a site: [sitoanorma.it](https://sitoanorma.it).
 
 ## License
 
-MIT © [Magazzini UFO](https://magazziniufo.it)
+Source-available ([FSL-1.1-MIT](LICENSE)) © [Magazzini UFO](https://magazziniufo.it): free to use on your own sites and projects, not allowed to be offered as a competing product or service; every version becomes MIT after 2 years.
