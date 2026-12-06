@@ -1151,8 +1151,8 @@ function init(config = {}, scriptNonce) {
       theme: theme === "class" ? classTheme() : theme,
       maxAgeMonths
     };
-    if (config.injectCss !== false && !doc.querySelector("style[data-legal-consent]")) {
-      const style = h("style", { "data-legal-consent": "" }, [styles_default]);
+    if (config.injectCss !== false && !doc.querySelector("style[data-lc-style]")) {
+      const style = h("style", { "data-lc-style": "" }, [styles_default]);
       const nonce = config.nonce ?? scriptNonce;
       if (nonce) style.nonce = nonce;
       doc.head.prepend(style);

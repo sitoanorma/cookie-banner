@@ -26,6 +26,8 @@
 
 Italiano: [README.md](README.md)
 
+It follows the open [`data-legal`](https://github.com/sitoanorma/data-legal) standard and is its reference implementation.
+
 ## Install
 
 ```sh
@@ -73,7 +75,7 @@ Then block third-party scripts and embeds by marking them with their category:
         data-legal-src="https://www.googletagmanager.com/gtag/js?id=G-XXXX"></script>
 
 <iframe data-legal-category="marketing" title="Video"
-        data-legal-src="https://www.youtube.com/embed/VIDEO"></iframe>
+        data-legal-src="https://www.youtube-nocookie.com/embed/VIDEO"></iframe>
 ```
 
 They stay inert until the category is accepted, then they run by themselves. The categories are `preferences`,

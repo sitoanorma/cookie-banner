@@ -543,8 +543,8 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
     };
 
     // In testa all'<head>: a parità di specificità vincono le regole del sito, che arrivano dopo.
-    if (config.injectCss !== false && !doc.querySelector('style[data-legal-consent]')) {
-      const style = h('style', { 'data-legal-consent': '' }, [CSS]);
+    if (config.injectCss !== false && !doc.querySelector('style[data-lc-style]')) {
+      const style = h('style', { 'data-lc-style': '' }, [CSS]);
       const nonce = config.nonce ?? scriptNonce;
       if (nonce) style.nonce = nonce;
       doc.head.prepend(style);

@@ -26,6 +26,8 @@
 
 English: [README.en.md](README.en.md)
 
+Segue lo standard aperto [`data-legal`](https://github.com/sitoanorma/data-legal), di cui è l'implementazione di riferimento.
+
 ## Installazione
 
 ```sh
@@ -72,7 +74,7 @@ Poi blocca gli script e gli embed di terze parti marcandoli con la loro categori
         data-legal-src="https://www.googletagmanager.com/gtag/js?id=G-XXXX"></script>
 
 <iframe data-legal-category="marketing" title="Video"
-        data-legal-src="https://www.youtube.com/embed/VIDEO"></iframe>
+        data-legal-src="https://www.youtube-nocookie.com/embed/VIDEO"></iframe>
 ```
 
 Restano inerti finché la categoria non è accettata, poi partono da soli. Le categorie sono `preferences`, `analytics`

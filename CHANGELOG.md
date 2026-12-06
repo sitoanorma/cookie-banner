@@ -3,6 +3,13 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
+## [Non pubblicato]
+
+### Corretto
+
+- Lo `<style>` iniettato dal banner è marcato `data-lc-style` invece di `data-legal-consent`, che lo standard riserva
+  alle caselle di consenso dei moduli (gli strumenti lo scambiavano per una casella).
+
 ## [0.21.0] - 2026-12-03
 
 ### Modifiche incompatibili

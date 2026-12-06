@@ -86,7 +86,7 @@ test('una regola .lc { } del sito vince senza .lc.lc; lo <style> del banner è i
   const { page, context } = await pageWith(env, { config: { ...CATS, reopenButton: { label: false } }, head: site });
   const s = await page.$eval(banner, (e) => ({ bg: getComputedStyle(e).backgroundColor, pad: getComputedStyle(e).paddingTop, btn: getComputedStyle(e.querySelector('[data-legal-action="accept"]')).backgroundColor }));
   assert.deepEqual(s, { bg: 'rgb(1, 2, 3)', pad: '7px', btn: 'rgb(10, 120, 60)' });
-  assert.equal(await page.evaluate(() => document.head.firstElementChild?.hasAttribute('data-legal-consent')), true);
+  assert.equal(await page.evaluate(() => document.head.firstElementChild?.hasAttribute('data-lc-style')), true);
   await page.click(`${banner} [data-legal-action="reject"]`);
   assert.equal(await page.$eval('.lc-reopen', (e) => getComputedStyle(e).borderRadius), '3px');
   await context.close();
