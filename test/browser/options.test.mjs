@@ -336,9 +336,12 @@ test('Consent Mode: con lo snippet inline il default non viene inviato due volte
 
 // --- 11. credito, tipi di memoria, conteggio ---------------------------------------------------------------------------------
 
-test('credito rimosso: credit, creditUrl e creditUtm vengono ignorati senza errori; il logo resta', async () => {
+test('credito: creditUrl e creditUtm ignorati, link fisso; credit: false lo toglie; il logo resta', async () => {
   const { page, context, errors } = await pageWith(env, { config: { ...CATS, credit: true, creditUrl: 'https://sitoanorma.it/?ref=prova', creditUtm: false } });
-  assert.equal(await page.locator('.lc-credit').count(), 0);
+  assert.equal(await page.getAttribute(`${prefs} .lc-credit a`, 'href'), 'https://sitoanorma.it/?utm_source=banner&utm_medium=referral');
+  const off = await pageWith(env, { config: { ...CATS, credit: false } });
+  assert.equal(await off.page.locator('.lc-credit').count(), 0);
+  await off.context.close();
   assert.equal(await page.locator(`${banner} .lc-logo, ${prefs} .lc-logo`).count(), 2, 'logo ancora nel banner e nelle preferenze');
   assert.deepEqual(errors, []);
   await context.close();

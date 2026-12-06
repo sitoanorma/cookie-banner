@@ -1,4 +1,4 @@
-// Build ESM, testi inglesi, tema scuro forzato, opzioni (credito ignorato, categorie scelte, reopen a destra).
+// Build ESM, testi inglesi, tema scuro forzato, opzioni (credito nelle preferenze, categorie scelte, reopen a destra).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, newPage, settle, axe } from './helpers.mjs';
@@ -21,7 +21,7 @@ test('ESM + inglese + tema scuro + opzioni', async () => {
   await page.click(`${b} [data-legal-action="settings"]`);
   const cats = await page.$$eval('[data-legal="cookie-preferences"] input[data-legal-category]', (bs) => bs.map((x) => x.getAttribute('data-legal-category')));
   assert.deepEqual(cats, ['necessary', 'analytics']);
-  assert.equal(await page.locator('.lc-credit').count(), 0, 'credito assente');
+  assert.equal(await page.locator('[data-legal="cookie-preferences"] .lc-credit a').count(), 1, 'credito nelle preferenze');
   const v = await axe(page, '[data-legal="cookie-preferences"]');
   assert.deepEqual(v, [], JSON.stringify(v, null, 2));
   await page.click('[data-legal="cookie-preferences"] [data-legal-action="accept"]');
@@ -34,10 +34,11 @@ test('ESM + inglese + tema scuro + opzioni', async () => {
   await context.close();
 });
 
-test('nessun credito: né nel banner né nelle preferenze, senza richieste', async () => {
+test('credito: assente nel banner, presente nelle preferenze, senza richieste', async () => {
   const { page, context, external } = await newPage(env);
+  assert.equal(await page.locator('[data-legal="cookie-banner"] .lc-credit').count(), 0);
   await page.click('[data-legal="cookie-banner"] [data-legal-action="settings"]');
-  assert.equal(await page.locator('.lc-credit').count(), 0);
+  assert.equal(await page.textContent('[data-legal="cookie-preferences"] .lc-credit'), 'SitoAnorma.it');
   assert.doesNotMatch(await page.textContent('body'), /Banner (gratuito )?di SitoANorma/);
   assert.deepEqual(external, []);
   await context.close();

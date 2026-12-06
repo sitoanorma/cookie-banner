@@ -160,9 +160,9 @@ test('consentDefault: non reinvia il default se il sito l\'ha già messo inline'
 
 // --- 11. Credito, tipi di memoria, contatore -----------------------------------------------------------------------------
 
-test('credito rimosso: nessun testo né classe nel codice e nel CSS', () => {
+test('credito 0.22: testo fisso fuori dai dizionari, classe .lc-credit nel CSS', () => {
   for (const d of Object.values(DICTIONARIES)) assert.equal('credit' in d! || 'creditBrand' in d!, false);
-  assert.doesNotMatch(css, /lc-credit/);
+  assert.match(css, /\.lc-credit a \{/);
 });
 
 test('font del look sitoanorma: IBM Plex Sans, Variable e var(--font-plex) di Astro, senza @font-face', () => {
@@ -213,11 +213,14 @@ test('CSS: look sitoanorma senza attributo, look neutral con data-lc-look, entra
   for (const r of selectors(css)) if (r.sel.includes('data-lc-look')) assert.match(r.sel, /^:where\(/, r.sel);
 });
 
-test('0.21.0: lockScroll e credito deprecato nei tipi; il codice non legge più credit', () => {
+test('0.22.0: lockScroll; credit attivo, creditUrl/creditUtm deprecati; link nofollow', () => {
   const types = readFileSync(new URL('src/types.ts', root), 'utf8');
   assert.match(types, /lockScroll\?: boolean;/);
-  assert.match(types, /@deprecated[^\n]*\n  credit\?: boolean;/);
+  assert.doesNotMatch(types, /@deprecated[^\n]*\n  credit\?: boolean;/);
+  assert.match(types, /@deprecated[^\n]*\n  creditUrl\?: string;/);
   const src = readFileSync(new URL('src/consent.ts', root), 'utf8') + readFileSync(new URL('src/ui.ts', root), 'utf8');
-  assert.doesNotMatch(src, /credit/i);
+  assert.match(src, /config\.credit !== false/);
+  assert.match(src, /rel: 'nofollow noopener', target: '_blank'/);
+  assert.doesNotMatch(src, /creditUrl|creditUtm/);
   assert.match(src, /config\.lockScroll !== false/);
 });

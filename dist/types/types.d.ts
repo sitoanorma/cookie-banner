@@ -132,11 +132,11 @@ export interface Config {
     /** Con theme 'class': selettore che indica il tema scuro, provato su <html> e <body> (predefinito 'html.dark'). */
     darkSelector?: string;
     googleConsentMode?: boolean | GoogleConsentModeOptions;
-    /** @deprecated Dalla 0.21.0 il credito non esiste più: l'opzione viene ignorata. */
+    /** Link «SitoAnorma.it» (nofollow) in fondo alle preferenze, mai nel banner di primo livello (predefinito true); false lo toglie. */
     credit?: boolean;
-    /** @deprecated Senza effetto dalla 0.21.0. */
+    /** @deprecated Senza effetto dalla 0.21.0: il link del credito è fisso. */
     creditUrl?: string;
-    /** @deprecated Senza effetto dalla 0.21.0. */
+    /** @deprecated Senza effetto dalla 0.21.0: il link del credito è fisso. */
     creditUtm?: boolean;
     /**
      * Blocca lo scroll della pagina finché il banner di primo livello (o le preferenze aperte dal banner) attende la scelta,

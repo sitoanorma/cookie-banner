@@ -1,4 +1,4 @@
-// 0.21: niente credito, reopen solo logo, scroll bloccato senza salto di layout, banner modale, banner nascosto con le
+// 0.21/0.22: credito solo nelle preferenze, reopen solo logo, scroll bloccato senza salto di layout, banner modale, banner nascosto con le
 // preferenze aperte e ricomparsa dopo la chiusura senza scelta.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,10 +35,12 @@ const htmlState = (page) => page.evaluate(() => {
   return { overflow: s.overflow, gutter: s.getPropertyValue('scrollbar-gutter'), pad: s.paddingRight, bar: window.innerWidth - document.documentElement.clientWidth };
 });
 
-test('credito assente di default e reopen solo logo con la scritta per i lettori di schermo', async () => {
+test('credito solo nelle preferenze (link nofollow) e reopen solo logo con la scritta per i lettori di schermo', async () => {
   const { page, context } = await pageWith(env, { config: CATS });
+  assert.equal(await page.locator(`${banner} .lc-credit`).count(), 0, 'niente credito nel primo livello');
   await page.click(`${banner} [data-legal-action="settings"]`);
-  assert.equal(await page.locator('.lc-credit').count(), 0);
+  const a = await page.$eval(`${prefs} .lc-credit a`, (e) => ({ text: e.textContent, href: e.getAttribute('href'), rel: e.rel, target: e.target }));
+  assert.deepEqual(a, { text: 'SitoAnorma.it', href: 'https://sitoanorma.it/?utm_source=banner&utm_medium=referral', rel: 'nofollow noopener', target: '_blank' });
   assert.doesNotMatch(await page.textContent('body'), /Banner (gratuito )?di SitoANorma/);
   await page.click(`${prefs} [data-legal-action="reject"]`);
   await settle(page, 100);

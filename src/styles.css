@@ -250,6 +250,9 @@
 .lc-dl dd { margin: 0 0 0.25em; }
 .lc-table { width: 100%; border-collapse: collapse; margin: 0 0 0.5em; font-size: 0.875em; }
 .lc-table th, .lc-table td { text-align: left; padding: 0.25em 0.5em 0.25em 0; border-bottom: 1px solid var(--lc-border); vertical-align: top; }
+.lc-credit { margin: 0.75rem 0 0; font-size: 0.875em; text-align: center; }
+.lc-credit a { display: inline-block; min-height: 24px; padding: 0.125rem 0.25rem; line-height: 20px; color: var(--lc-muted); text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 0.15em; }
+.lc-credit a:hover { color: var(--lc-fg); }
 .lc-table code { font-family: ui-monospace, Consolas, monospace; font-size: 1em; }
 
 /* Pulsante «Preferenze cookie» */

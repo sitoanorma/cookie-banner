@@ -537,6 +537,7 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
       privacyPolicyUrl: config.privacyPolicyUrl,
       brand: config.brand ?? 'none',
       brandName: config.brandName !== false,
+      credit: config.credit !== false,
       look: config.look === 'neutral' ? 'neutral' : 'sitoanorma',
       theme: theme === 'class' ? classTheme() : theme,
       maxAgeMonths,

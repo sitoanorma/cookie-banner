@@ -120,6 +120,7 @@ init({ lang: 'en', policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy
 | `nonce` | the script's | CSP nonce for the injected `<style>`. |
 | `autoFocus` | `true` | Moves focus to the banner when it appears. |
 | `lockScroll` | `true` | While the banner waits for a choice the page does not scroll, with no layout shift; the banner is modal (`aria-modal="true"`, Tab stays inside, Esc is not a choice). `false` turns it off. |
+| `credit` | `true` | "SitoAnorma.it" link at the bottom of the preferences (never in the first-layer banner), with `rel="nofollow noopener"` and `target="_blank"`. `false` removes it. |
 | `reloadOnRevoke` | `true` | Reloads the page when the visitor revokes a category already granted (scripts already running cannot be stopped otherwise). |
 | `record` | `'none'` | URL on your server (JSON POST) or function to store the proof of consent. |
 | `onConsent` | | Function called on every choice. |

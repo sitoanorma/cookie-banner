@@ -13,8 +13,12 @@ export interface UiContext {
     /** Aspetto: 'neutral' diventa data-lc-look="neutral"; 'sitoanorma' è l'aspetto del CSS senza attributo. */
     look: 'sitoanorma' | 'neutral';
     brandName: boolean;
+    /** Link «SitoAnorma.it» in fondo alle preferenze. */
+    credit: boolean;
 }
 export declare const BRAND_NAME = "SitoANorma";
+export declare const CREDIT_TEXT = "SitoAnorma.it";
+export declare const CREDIT_URL = "https://sitoanorma.it/?utm_source=banner&utm_medium=referral";
 export declare function renderBanner(ctx: UiContext): HTMLElement;
 export declare function renderPrefs(ctx: UiContext): HTMLDialogElement;
 export declare function renderReopen(ctx: UiContext, position: string, label?: boolean): HTMLButtonElement;

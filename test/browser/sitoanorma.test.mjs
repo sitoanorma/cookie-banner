@@ -1,4 +1,4 @@
-// Build brandizzata SitoANorma: logo, nome, nessun credito, reopen in basso a destra o a sinistra, accessibilità e registro dei consensi.
+// Build brandizzata SitoANorma: logo, nome, credito nelle preferenze, reopen in basso a destra o a sinistra, accessibilità e registro dei consensi.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, newPage, settle, axe } from './helpers.mjs';
@@ -31,7 +31,7 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-test('sitoanorma: logo, nome, nessun credito e reopen in basso a destra, solo logo', async () => {
+test('sitoanorma: logo, nome, credito solo nelle preferenze e reopen in basso a destra, solo logo', async () => {
   const { page, context } = await newPage(env, '/demo/sitoanorma.html');
   await settle(page);
   assert.equal(await page.getAttribute(banner, 'data-lc-brand'), 'sitoanorma');
@@ -39,7 +39,8 @@ test('sitoanorma: logo, nome, nessun credito e reopen in basso a destra, solo lo
   assert.equal(await page.locator(`${prefs} .lc-logo`).count(), 1);
   assert.equal(await page.getAttribute('.lc-reopen', 'data-lc-pos'), 'bottom-right');
   assert.equal(await page.locator('.lc-reopen .lc-logo').count(), 1);
-  assert.equal(await page.locator('.lc-credit').count(), 0, 'nessun credito');
+  assert.equal(await page.locator(`${banner} .lc-credit`).count(), 0, 'niente credito nel primo livello');
+  assert.equal(await page.locator(`${prefs} .lc-credit a[rel="nofollow noopener"]`).count(), 1, 'credito nelle preferenze');
   assert.ok(await page.locator('.lc-reopen').evaluate((e) => e.classList.contains('lc-reopen-icon')), 'reopen solo logo di predefinito');
   assert.equal(await page.locator('.lc-reopen .lc-sr').count(), 1, 'scritta per i lettori di schermo');
   assert.ok(await page.getAttribute('.lc-reopen', 'title'));
@@ -68,7 +69,7 @@ test("sitoanorma: reopenButton 'bottom-left' con il logo, a sinistra", async () 
   await context.close();
 });
 
-test('sitoanorma: brand none toglie il logo; credit passato viene ignorato', async () => {
+test('sitoanorma: brand none toglie il logo; credit: false toglie il credito', async () => {
   const { page, context } = await newPage(env, null);
   await page.route('**/demo/sitoanorma.html', async (route) => {
     const res = await route.fetch();

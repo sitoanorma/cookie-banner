@@ -17,9 +17,13 @@ export interface UiContext {
   /** Aspetto: 'neutral' diventa data-lc-look="neutral"; 'sitoanorma' è l'aspetto del CSS senza attributo. */
   look: 'sitoanorma' | 'neutral';
   brandName: boolean;
+  /** Link «SitoAnorma.it» in fondo alle preferenze. */
+  credit: boolean;
 }
 
 export const BRAND_NAME = 'SitoANorma';
+export const CREDIT_TEXT = 'SitoAnorma.it';
+export const CREDIT_URL = 'https://sitoanorma.it/?utm_source=banner&utm_medium=referral';
 
 const themed = <E extends HTMLElement>(ctx: UiContext, el: E): E => {
   if (ctx.theme !== 'auto') el.setAttribute('data-lc-theme', ctx.theme);
@@ -157,6 +161,9 @@ export function renderPrefs(ctx: UiContext): HTMLDialogElement {
       h('div', { class: 'lc-p-body' }, [descP, list]),
       h('div', { class: 'lc-p-foot' }, [
         h('div', { class: 'lc-actions' }, [btn('reject', t.reject), btn('accept', t.accept), btn('save', t.save)]),
+        ctx.credit
+          ? h('p', { class: 'lc-credit' }, [h('a', { href: CREDIT_URL, rel: 'nofollow noopener', target: '_blank' }, [CREDIT_TEXT])])
+          : null,
       ]),
     ]),
   );

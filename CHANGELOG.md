@@ -3,7 +3,16 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
-## [Non pubblicato]
+## [0.22.0] - 2026-12-06
+
+### Aggiunto
+
+- **Credito di nuovo nelle preferenze.** In fondo al pannello delle preferenze (mai nel banner di primo livello) c'è il
+  link «SitoAnorma.it» verso `https://sitoanorma.it/?utm_source=banner&utm_medium=referral`, con
+  `rel="nofollow noopener"` e `target="_blank"`: nofollow perché i link dei widget non devono passare valore SEO.
+  Colore `--lc-muted`, sottolineato, area cliccabile di almeno 24 px, focus visibile come gli altri comandi.
+- L'opzione `credit` torna attiva (predefinita `true`; `false` toglie il link) e non è più `@deprecated`. `creditUrl` e
+  `creditUtm` restano ignorati: il link è fisso. La scritta «SitoANorma» nell'intestazione non cambia.
 
 ### Corretto
 
