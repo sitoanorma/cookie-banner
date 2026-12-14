@@ -1,4 +1,5 @@
-/** Build neutra: dist/cookie-banner.neutral.min.js. Aspetto 'neutral' e nessun brand; la configurazione del sito può cambiarli. */
+/** Build neutra: dist/cookie-banner.neutral.min.js. Aspetto 'neutral' (il sito può cambiarlo), logo SitoANorma fisso. */
+import { branded } from './brand.ts';
 import { boot } from './iife.ts';
 
-boot({ look: 'neutral', brand: 'none' });
+boot({ look: 'neutral' }, branded);

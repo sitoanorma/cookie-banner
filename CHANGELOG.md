@@ -3,6 +3,21 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
+## [0.23.0] - 2026-12-14
+
+### Modifiche incompatibili
+
+- **Logo SitoANorma fisso.** `brand: 'none'` non ha più effetto (avviso in console): il logo resta nell'intestazione di
+  banner e preferenze e sul pulsante flottante, in tutte le build del pacchetto. Nei tipi `brand` è `@deprecated`.
+- La build `cookie-banner.neutral.min.js` resta neutra nell'aspetto ma ora ha il logo, e il pulsante flottante passa
+  in basso a destra. Per tenerlo a sinistra: `reopenButton: 'bottom-left'`.
+
+Lo stile resta libero: `look: 'sitoanorma' | 'neutral'`, `theme`, variabili `--lc-*` e regole `.lc { }` del sito.
+
+### Corretto
+
+- `version` dell'API riportava ancora 0.21.0; l'intestazione dei file di `dist/` indicava MIT invece di FSL-1.1-MIT.
+
 ## [0.22.0] - 2026-12-06
 
 ### Licenza

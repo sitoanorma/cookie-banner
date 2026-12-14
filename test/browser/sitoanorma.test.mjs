@@ -69,7 +69,7 @@ test("sitoanorma: reopenButton 'bottom-left' con il logo, a sinistra", async () 
   await context.close();
 });
 
-test('sitoanorma: brand none toglie il logo; credit: false toglie il credito', async () => {
+test('sitoanorma: brand none non toglie il logo; credit: false toglie il credito', async () => {
   const { page, context } = await newPage(env, null);
   await page.route('**/demo/sitoanorma.html', async (route) => {
     const res = await route.fetch();
@@ -79,8 +79,8 @@ test('sitoanorma: brand none toglie il logo; credit: false toglie il credito', a
   await page.goto(env.base + '/demo/sitoanorma.html');
   await settle(page);
   assert.equal(await page.locator('.lc-credit').count(), 0);
-  assert.equal(await page.locator('.lc-logo').count(), 0);
-  assert.equal(await page.getAttribute(banner, 'data-lc-brand'), null);
+  assert.equal(await page.locator('.lc-logo').count(), 3, 'banner, preferenze e pulsante');
+  assert.equal(await page.getAttribute(banner, 'data-lc-brand'), 'sitoanorma');
   await context.close();
 });
 

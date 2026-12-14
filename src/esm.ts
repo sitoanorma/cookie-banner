@@ -1,12 +1,13 @@
 /**
  * Build ESM: `import { init } from '@sitoanorma/cookie-banner'`. Non parte da sola: chiama init(config).
- * Come la build IIFE predefinita, ha `brand: 'sitoanorma'` di default; `brand: 'none'` torna all'aspetto neutro.
+ * Come nelle build IIFE pubbliche il logo SitoANorma è fisso; l'aspetto si cambia con `look` e le variabili --lc-*.
  */
+import { branded } from './brand.ts';
 import { init as initCore } from './consent.ts';
 import type { Config } from './types.ts';
 
 export function init(config: Config = {}, scriptNonce?: string): ReturnType<typeof initCore> {
-  return initCore({ ...config, brand: config.brand ?? 'sitoanorma' }, scriptNonce);
+  return initCore(branded(config), scriptNonce);
 }
 export { VERSION } from './consent.ts';
 export { buildDeclaration, parseDeclaration } from './declaration.ts';

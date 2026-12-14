@@ -81,7 +81,7 @@ export const activeInfo = (page) =>
 
 /**
  * Pagina di prova servita da una stringa (sullo stesso host delle demo): `config` va in window.legalConsentConfig,
- * `build` sceglie il file ('min' = brandizzato, 'neutral', 'esm' = init dalla build ESM), `head`/`body` aggiungono markup.
+ * `build` sceglie il file ('min', 'neutral', 'esm' = init dalla build ESM, 'platform' = build interna che rispetta brand), `head`/`body` aggiungono markup.
  */
 export async function pageWith(env, { config = {}, build = 'min', head = '', body = '', before = '', options = {} } = {}) {
   const r = await newPage(env, null, options);
@@ -89,7 +89,7 @@ export async function pageWith(env, { config = {}, build = 'min', head = '', bod
   const loader =
     build === 'esm'
       ? `<script type="module">import { init } from '/dist/cookie-banner.esm.js'; init(${cfg});</script>`
-      : `<script>window.legalConsentConfig = ${cfg};</script><script src="/dist/cookie-banner.${build === 'min' ? 'min' : 'neutral.min'}.js"></script>`;
+      : `<script>window.legalConsentConfig = ${cfg};</script><script src="${build === 'platform' ? '/dist-platform/cookie-banner.min.js' : `/dist/cookie-banner.${build === 'min' ? 'min' : 'neutral.min'}.js`}"></script>`;
   const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Prova</title>${before}${loader}${head}</head><body><main><h1>Prova</h1><p>Testo.</p></main>${body}</body></html>`;
   await r.page.route('**/test-page.html', (route) => route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
   await r.page.goto(env.base + '/test-page.html', { waitUntil: 'load' });

@@ -42,9 +42,9 @@ Copia `dist/cookie-banner.min.js` tra i file statici del sito, oppure usa il CDN
 
 | File | Contenuto |
 | --- | --- |
-| `dist/cookie-banner.min.js` | Parte da solo, con logo e nome SitoANorma (`brand: 'sitoanorma'`). Export `./min`. |
-| `dist/cookie-banner.neutral.min.js` | Parte da solo, aspetto neutro e senza logo (`look: 'neutral'`, `brand: 'none'`). Export `./neutral`. |
-| `dist/cookie-banner.esm.js` | Modulo ES: `import { init } from '@sitoanorma/cookie-banner'`. Brand predefinito `'sitoanorma'`. |
+| `dist/cookie-banner.min.js` | Parte da solo, con l'aspetto di sitoanorma.it. Export `./min`. |
+| `dist/cookie-banner.neutral.min.js` | Parte da solo, con l'aspetto neutro (`look: 'neutral'`), da personalizzare. Export `./neutral`. |
+| `dist/cookie-banner.esm.js` | Modulo ES: `import { init } from '@sitoanorma/cookie-banner'`. |
 | `dist/cookie-banner.css` | Lo stesso CSS che il banner inserisce da solo. Export `./css`, con i tipi. |
 
 ## Uso
@@ -102,12 +102,11 @@ init({ policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy' });
 | `privacyPolicyUrl` | | Link all'informativa privacy. |
 | `services` | `[]` | Servizi usati dal sito, mostrati nelle preferenze per categoria (vedi sotto). |
 | `categories` | trovate | Categorie da chiedere, es. `['analytics', 'marketing']`. Se manca: quelle di `services` e degli elementi `data-legal-category`. |
-| `brand` | `'sitoanorma'` | `'sitoanorma'`: logo e nome SitoANorma. `'none'`: niente logo né nome. Non cambia i colori. Nella build `neutral` è `'none'`. |
-| `brandName` | `true` | Con `brand: 'sitoanorma'`, `false` mostra solo il logo, senza la riga «SitoANorma». |
+| `brandName` | `true` | `false` mostra solo il logo nell'intestazione, senza la riga «SitoANorma». |
 | `look` | `'sitoanorma'` | Aspetto: `'sitoanorma'` (blu, superfici azzurre, IBM Plex Sans se il sito lo carica) o `'neutral'` (grigi, font di sistema). Nella build `neutral` è `'neutral'`. |
 | `theme` | `'auto'` | `'auto'` (segue il sistema), `'light'`, `'dark'`, `'class'` (segue `darkSelector`). |
 | `darkSelector` | `'html.dark'` | Con `theme: 'class'`, selettore del tema scuro, provato su `<html>` e `<body>`. |
-| `reopenButton` | vedi sotto | `'bottom-left'`, `'bottom-right'`, `{ position, label: true }` (con la scritta) o `false`. Predefinito: solo logo o icona. |
+| `reopenButton` | vedi sotto | `'bottom-left'`, `'bottom-right'`, `{ position, label: true }` (con la scritta) o `false`. Predefinito: solo logo. |
 | `reopenHidden` | | Funzione: il pulsante di riapertura si nasconde quando restituisce `true`. |
 | `lang` | `<html lang>` | `'it'` o `'en'`. |
 | `texts` | | Testi personalizzati, anche uno solo: `{ accept: 'Accetto' }`. |
@@ -134,13 +133,13 @@ almeno una voce indica `type`, compare anche la colonna «Tipo». Il sommario di
 
 ## Aspetto e temi
 
-Tre opzioni indipendenti:
+Lo stile è libero, il logo SitoANorma no: resta nell'intestazione e sul pulsante flottante con qualsiasi aspetto
+(l'opzione `brand` non ha più effetto dalla 0.23.0). Due opzioni indipendenti:
 
 | Opzione | Decide | Valori |
 | --- | --- | --- |
 | `look` | Palette, font, bordi, pulsanti | `'sitoanorma'` (predefinito), `'neutral'` |
 | `theme` | Chiaro o scuro | `'auto'`, `'light'`, `'dark'`, `'class'` |
-| `brand` | Logo, nome «SitoANorma» | `'sitoanorma'`, `'none'` |
 
 Il look `'sitoanorma'` riprende sitoanorma.it: blu `#1a56db`, testo `#0b1f4d`, superfici `#f2f6fe`, striscia blu sopra
 il banner, intestazione e piede delle preferenze su fondo azzurro, «Personalizza» con il bordo blu. Il font è IBM Plex
@@ -149,16 +148,16 @@ dei font di Astro), altrimenti quello di sistema: il banner non scarica font. Il
 un blu sobrio e il font di sistema. Entrambi hanno la variante chiara e scura e superano i controlli di contrasto
 (axe-core). Il logo SitoANorma ha sempre il suo blu (`#1a56db`), in ogni look e tema.
 
-Per l'aspetto neutro:
+Per uno stile tuo parti dal look neutro e cambia le variabili `--lc-*` (sotto):
 
 ```js
-LegalConsent.init({ look: 'neutral' });            // con o senza logo: brand resta a parte
+LegalConsent.init({ look: 'neutral' });
 ```
 
-oppure la build `cookie-banner.neutral.min.js`, che è già `look: 'neutral'` e `brand: 'none'`. Il look neutro mette
+oppure la build `cookie-banner.neutral.min.js`, che è già `look: 'neutral'`. Il look neutro mette
 `data-lc-look="neutral"` sugli elementi `.lc`; il look `'sitoanorma'` non mette attributi.
 
-Con `brand: 'sitoanorma'` l'intestazione del banner e delle preferenze ha il logo, alto quanto due righe, e accanto
+L'intestazione del banner e delle preferenze ha il logo, alto quanto due righe, e accanto
 «SitoANorma» in piccolo sopra il titolo. Il nome del dialog per i lettori di schermo è solo il titolo.
 
 ```html
@@ -215,9 +214,8 @@ Oppure `import '@sitoanorma/cookie-banner/css'` da JavaScript: l'export ha i suo
 
 ## Pulsante di riapertura
 
-Dopo la scelta compare il pulsante «Preferenze cookie»: di predefinito è solo il logo (con `brand: 'none'` l'icona
-neutra), senza scritta visibile; la scritta resta per i lettori di schermo e nel `title`. Posizione predefinita:
-`'bottom-right'` con `brand: 'sitoanorma'`, altrimenti `'bottom-left'`.
+Dopo la scelta compare il pulsante «Preferenze cookie»: di predefinito è solo il logo, senza scritta visibile; la
+scritta resta per i lettori di schermo e nel `title`. Posizione predefinita: `'bottom-right'`.
 
 ```js
 reopenButton: 'bottom-left'                              // solo logo, a sinistra

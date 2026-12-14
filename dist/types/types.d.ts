@@ -115,15 +115,15 @@ export interface Config {
     /** 'auto' (predefinito): disegna banner e preferenze se la pagina non li ha già; 'never': usa solo il markup della pagina. */
     render?: 'auto' | 'never';
     /**
-     * Pulsante flottante «Preferenze cookie»: posizione, oppure { position, label: true } per mostrare anche la scritta (predefinito: solo logo/icona);
-     * false se il sito ha già un suo comando reopen. Predefinito 'bottom-right' con brand 'sitoanorma', altrimenti 'bottom-left'.
+     * Pulsante flottante «Preferenze cookie»: posizione, oppure { position, label: true } per mostrare anche la scritta (predefinito: solo logo);
+     * false se il sito ha già un suo comando reopen. Predefinito 'bottom-right'.
      */
     reopenButton?: ReopenPosition | false | ReopenButtonOptions;
     /** Nasconde il pulsante di riapertura quando restituisce true; rivalutata su scroll e resize. */
     reopenHidden?: () => boolean;
     /**
      * Aspetto: 'sitoanorma' (predefinito: blu #1a56db, superfici #f2f6fe, IBM Plex Sans se il sito lo carica) oppure
-     * 'neutral' (grigi e blu sobrio, font di sistema). Indipendente da theme (chiaro/scuro) e da brand (logo, nome).
+     * 'neutral' (grigi e blu sobrio, font di sistema). Indipendente da theme (chiaro/scuro); il logo resta in entrambi.
      * Le variabili --lc-* e le regole .lc del sito vincono in entrambi i casi.
      */
     look?: 'sitoanorma' | 'neutral';
@@ -162,11 +162,11 @@ export interface Config {
     /** Messaggi di diagnostica in console anche fuori da localhost (predefinito false). */
     debug?: boolean;
     /**
-     * 'sitoanorma': logo, nome SitoANorma nell'intestazione (predefinito in cookie-banner.min.js e nella build ESM);
-     * 'none': niente logo né nome. Non cambia colori né font: quelli dipendono da look, theme e dalle variabili --lc-*.
+     * @deprecated Senza effetto dalla 0.23.0: il logo SitoANorma nell'intestazione e sul pulsante flottante è fisso.
+     * L'aspetto si cambia con look, theme e le variabili --lc-*. (Solo la build interna dist-platform/ legge ancora questa opzione; lì 'reopen' mette il logo solo sul pulsante flottante.)
      */
-    brand?: 'none' | 'sitoanorma';
-    /** Con brand 'sitoanorma': false mostra solo il logo, senza la riga «SitoANorma» (predefinito true). */
+    brand?: 'none' | 'sitoanorma' | 'reopen';
+    /** false mostra solo il logo, senza la riga «SitoANorma» (predefinito true). */
     brandName?: boolean;
     /**
      * Registro della prova del consenso: 'none' (predefinito), l'URL di un endpoint del proprio server (POST JSON con

@@ -9,7 +9,7 @@ export interface UiContext {
     /** Tema applicato come data-lc-theme ('auto' = nessun attributo, segue prefers-color-scheme). */
     theme: 'auto' | 'light' | 'dark';
     maxAgeMonths: number;
-    brand: 'none' | 'sitoanorma';
+    brand: 'none' | 'sitoanorma' | 'reopen';
     /** Aspetto: 'neutral' diventa data-lc-look="neutral"; 'sitoanorma' è l'aspetto del CSS senza attributo. */
     look: 'sitoanorma' | 'neutral';
     brandName: boolean;

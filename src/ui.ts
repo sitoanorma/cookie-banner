@@ -13,7 +13,7 @@ export interface UiContext {
   /** Tema applicato come data-lc-theme ('auto' = nessun attributo, segue prefers-color-scheme). */
   theme: 'auto' | 'light' | 'dark';
   maxAgeMonths: number;
-  brand: 'none' | 'sitoanorma';
+  brand: 'none' | 'sitoanorma' | 'reopen';
   /** Aspetto: 'neutral' diventa data-lc-look="neutral"; 'sitoanorma' è l'aspetto del CSS senza attributo. */
   look: 'sitoanorma' | 'neutral';
   brandName: boolean;
@@ -175,8 +175,8 @@ export function renderReopen(ctx: UiContext, position: string, label = true): HT
     ctx,
     h(
       'button',
-      { type: 'button', class: ['lc lc-reopen', ctx.brand === 'sitoanorma' ? 'lc-reopen-logo' : '', label ? '' : 'lc-reopen-icon'].filter(Boolean).join(' '), 'data-legal-action': 'reopen', 'data-lc-pos': position, 'aria-haspopup': 'dialog', title: label ? null : t, hidden: true },
-      [ctx.brand === 'sitoanorma' ? logo(32) : icon(ICON_COOKIE), h('span', { class: label ? null : 'lc-sr' }, [t])],
+      { type: 'button', class: ['lc lc-reopen', ctx.brand !== 'none' ? 'lc-reopen-logo' : '', label ? '' : 'lc-reopen-icon'].filter(Boolean).join(' '), 'data-legal-action': 'reopen', 'data-lc-pos': position, 'aria-haspopup': 'dialog', title: label ? null : t, hidden: true },
+      [ctx.brand !== 'none' ? logo(32) : icon(ICON_COOKIE), h('span', { class: label ? null : 'lc-sr' }, [t])],
     ),
   );
 }

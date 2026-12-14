@@ -49,12 +49,12 @@ test('credito solo nelle preferenze (link nofollow) e reopen solo logo con la sc
   await context.close();
 });
 
-test('reopenButton { label: true } riattiva la scritta; brand none usa l\'icona neutra senza scritta', async () => {
+test('reopenButton { label: true } riattiva la scritta; brand none (build interna) usa l\'icona neutra senza scritta', async () => {
   let { page, context } = await pageWith(env, { config: { ...CATS, reopenButton: { label: true } }, before: SAVED });
   assert.equal(await page.$eval('.lc-reopen', (e) => e.classList.contains('lc-reopen-icon')), false);
   assert.ok(await page.isVisible('.lc-reopen >> text=Preferenze cookie'));
   await context.close();
-  ({ page, context } = await pageWith(env, { build: 'neutral', config: CATS, before: SAVED }));
+  ({ page, context } = await pageWith(env, { build: 'platform', config: CATS, before: SAVED }));
   const r = await page.$eval('.lc-reopen', (e) => ({ icon: e.classList.contains('lc-reopen-icon'), svg: !!e.querySelector('svg:not(.lc-logo)'), sr: !!e.querySelector('.lc-sr') }));
   assert.deepEqual(r, { icon: true, svg: true, sr: true });
   await context.close();

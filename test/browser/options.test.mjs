@@ -20,7 +20,7 @@ const SAVED = (policy = '2026-11-01') =>
 
 test('brand: cambia solo logo, nome e credito; colori, font e bordi sono gli stessi di brand none', async () => {
   const look = async (brand) => {
-    const { page, context } = await pageWith(env, { config: { ...CATS, brand } });
+    const { page, context } = await pageWith(env, { build: 'platform', config: { ...CATS, brand } });
     const s = await page.$eval(banner, (e) => {
       const c = getComputedStyle(e);
       const b = getComputedStyle(e.querySelector('[data-legal-action="accept"]'));
@@ -60,11 +60,11 @@ test('look, theme e brand indipendenti: il brand non cambia il look, il tema scu
     await context.close();
     return s;
   };
-  assert.deepEqual(await get({ look: 'neutral', brand: 'sitoanorma' }), await get({ look: 'neutral', brand: 'none' }));
-  assert.deepEqual(await get({ brand: 'none' }), await get({ brand: 'sitoanorma' }));
+  assert.deepEqual(await get({ look: 'neutral', brand: 'sitoanorma' }, 'platform'), await get({ look: 'neutral', brand: 'none' }, 'platform'));
+  assert.deepEqual(await get({ look: 'sitoanorma', brand: 'none' }, 'platform'), await get({ look: 'sitoanorma', brand: 'sitoanorma' }, 'platform'));
   assert.equal((await get({ theme: 'dark' })).btn, 'rgb(143, 176, 247)');
   assert.equal((await get({ theme: 'dark', look: 'neutral' })).btn, 'rgb(155, 188, 255)');
-  // build neutra: look 'neutral' e nessun brand
+  // build neutra: look 'neutral'
   const neutral = await get({}, 'neutral');
   assert.equal(neutral.look, 'neutral');
   assert.equal(neutral.btn, 'rgb(29, 78, 216)');
@@ -126,15 +126,29 @@ test('intestazione SitoANorma: logo + «SitoANorma» + titolo; il nome del dialo
   await context.close();
 });
 
-test('intestazione: brandName false = solo logo; brand none = solo titolo', async () => {
+test('intestazione: brandName false = solo logo; brand none (build interna) = solo titolo', async () => {
   let { page, context } = await pageWith(env, { config: { ...CATS, brandName: false } });
   assert.equal(await page.locator(`${banner} .lc-logo`).count(), 1);
   assert.equal(await page.locator('.lc-brand-name').count(), 0);
   await context.close();
-  ({ page, context } = await pageWith(env, { config: { ...CATS, brand: 'none' } }));
+  ({ page, context } = await pageWith(env, { build: 'platform', config: { ...CATS, brand: 'none' } }));
   assert.equal(await page.locator('.lc-logo, .lc-brand-name').count(), 0);
   assert.deepEqual(await page.$eval(`${banner} .lc-head-text`, (e) => Array.from(e.children).map((c) => c.tagName)), ['H2']);
   await context.close();
+});
+
+test("marchio fisso nelle build pubbliche: brand 'none' ignorato, logo in banner, preferenze e pulsante, stile del sito libero", async () => {
+  for (const build of ['min', 'neutral', 'esm']) {
+    for (const brand of [undefined, 'none']) {
+      const r = await pageWith(env, { build, config: { ...CATS, look: 'neutral', brand }, head: '<style>.lc { --lc-accent: #0a7a3d; }</style>' });
+      const where = `${build} ${brand}`;
+      for (const root of [banner, '[data-legal="cookie-preferences"]', '.lc-reopen']) assert.equal(await r.page.locator(`${root} .lc-logo`).count(), 1, `${where} ${root}`);
+      assert.equal(await r.page.$eval(`${banner} [data-legal-action="accept"]`, (e) => getComputedStyle(e).backgroundColor), 'rgb(10, 122, 61)', where);
+      await r.page.click(`${banner} [data-legal-action="reject"]`);
+      await r.page.waitForSelector('.lc-reopen .lc-logo', { state: 'visible' });
+      await r.context.close();
+    }
+  }
 });
 
 // --- 3. pulsante di riapertura -------------------------------------------------------------------------------------------
@@ -165,8 +179,16 @@ test('reopen solo icona: logo che riempie il pulsante, nome per i lettori di sch
   }
 });
 
-test('reopen: brand none con { label: false } mostra l\'icona; posizione predefinita a sinistra', async () => {
-  const { page, context } = await pageWith(env, { build: 'neutral', config: { ...CATS, reopenButton: { label: false } }, before: SAVED() });
+test("reopen: brand 'reopen' (build interna) mette il logo solo sul pulsante", async () => {
+  const { page, context } = await pageWith(env, { build: 'platform', config: { ...CATS, brand: 'reopen', reopenButton: 'bottom-left' } });
+  assert.equal(await page.locator(`${banner} .lc-logo, [data-legal="cookie-preferences"] .lc-logo, .lc-brand-name`).count(), 0);
+  await page.click(`${banner} [data-legal-action="reject"]`);
+  await page.waitForSelector('.lc-reopen .lc-logo', { state: 'visible' });
+  await context.close();
+});
+
+test('reopen: brand none (build interna) con { label: false } mostra l\'icona; posizione predefinita a sinistra', async () => {
+  const { page, context } = await pageWith(env, { build: 'platform', config: { ...CATS, reopenButton: { label: false } }, before: SAVED() });
   assert.equal(await page.getAttribute('.lc-reopen', 'data-lc-pos'), 'bottom-left');
   assert.equal(await page.locator('.lc-reopen svg').count(), 1);
   assert.equal(await page.locator('.lc-reopen .lc-sr').count(), 1);

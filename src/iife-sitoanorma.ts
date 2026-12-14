@@ -1,7 +1,5 @@
-/**
- * Build brandizzata: dist/cookie-banner.min.js. Logo e nome SitoANorma attivi di default (i colori dipendono da theme e dalle variabili --lc-*);
- * `brand: 'none'` nella configurazione li toglie.
- */
+/** Build predefinita: dist/cookie-banner.min.js. Aspetto 'sitoanorma' (il sito può cambiarlo), logo SitoANorma fisso. */
+import { branded } from './brand.ts';
 import { boot } from './iife.ts';
 
-boot({ brand: 'sitoanorma' });
+boot({}, branded);

@@ -27,7 +27,7 @@ import { renderBanner, renderPlaceholder, renderPrefs, renderReopen, renderStatu
 import { DEFAULT_DARK_SELECTOR, isDevHost, pickCategories, reopenSettings, throttle } from './options.ts';
 import CSS from './styles.css';
 
-export const VERSION = '0.21.0';
+export const VERSION = '0.23.0';
 
 declare global {
   interface Window {

@@ -42,9 +42,9 @@ Copy `dist/cookie-banner.min.js` to your static files, or use the CDN:
 
 | File | Contents |
 | --- | --- |
-| `dist/cookie-banner.min.js` | Starts on its own, with the SitoANorma logo and name (`brand: 'sitoanorma'`). Export `./min`. |
-| `dist/cookie-banner.neutral.min.js` | Starts on its own, neutral look and no logo (`look: 'neutral'`, `brand: 'none'`). Export `./neutral`. |
-| `dist/cookie-banner.esm.js` | ES module: `import { init } from '@sitoanorma/cookie-banner'`. Default brand `'sitoanorma'`. |
+| `dist/cookie-banner.min.js` | Starts on its own, with the sitoanorma.it look. Export `./min`. |
+| `dist/cookie-banner.neutral.min.js` | Starts on its own, with the neutral look (`look: 'neutral'`), ready to customise. Export `./neutral`. |
+| `dist/cookie-banner.esm.js` | ES module: `import { init } from '@sitoanorma/cookie-banner'`. |
 | `dist/cookie-banner.css` | The same CSS the banner injects by itself. Export `./css`, with types. |
 
 ## Usage
@@ -103,8 +103,7 @@ init({ lang: 'en', policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy
 | `privacyPolicyUrl` | | Link to the privacy policy. |
 | `services` | `[]` | Services used by the site, listed by category in the preferences (see below). |
 | `categories` | found | Categories to ask for, e.g. `['analytics', 'marketing']`. If missing: those of `services` and of the `data-legal-category` elements. |
-| `brand` | `'sitoanorma'` | `'sitoanorma'`: SitoANorma logo and name. `'none'`: no logo or name. Does not change colours. `'none'` in the `neutral` build. |
-| `brandName` | `true` | With `brand: 'sitoanorma'`, `false` shows only the logo, without the "SitoANorma" line. |
+| `brandName` | `true` | `false` shows only the logo in the header, without the "SitoANorma" line. |
 | `look` | `'sitoanorma'` | Look: `'sitoanorma'` (blue, light blue surfaces, IBM Plex Sans if the site loads it) or `'neutral'` (greys, system font). `'neutral'` in the `neutral` build. |
 | `theme` | `'auto'` | `'auto'` (follows the system), `'light'`, `'dark'`, `'class'` (follows `darkSelector`). |
 | `darkSelector` | `'html.dark'` | With `theme: 'class'`, the dark-theme selector, matched on `<html>` and `<body>`. |
@@ -135,13 +134,13 @@ and, if at least one item sets `type`, a "Type" column appears too. The summary 
 
 ## Look and themes
 
-Three independent options:
+The style is yours to change, the SitoANorma logo is not: it stays in the header and on the floating button with any look
+(the `brand` option has no effect since 0.23.0). Two independent options:
 
 | Option | Decides | Values |
 | --- | --- | --- |
 | `look` | Palette, font, borders, buttons | `'sitoanorma'` (default), `'neutral'` |
 | `theme` | Light or dark | `'auto'`, `'light'`, `'dark'`, `'class'` |
-| `brand` | Logo, "SitoANorma" name | `'sitoanorma'`, `'none'` |
 
 The `'sitoanorma'` look follows sitoanorma.it: blue `#1a56db`, text `#0b1f4d`, surfaces `#f2f6fe`, a blue strip above
 the banner, light blue header and footer in the preferences, "Customise" with a blue border. The font is IBM Plex Sans
@@ -150,16 +149,16 @@ if the site already loads it (also as Fontsource's `"IBM Plex Sans Variable"` or
 greys, a plain blue and the system font. Both have light and dark variants and pass the contrast checks (axe-core). The
 SitoANorma logo always keeps its blue (`#1a56db`), in every look and theme.
 
-For the neutral look:
+For your own style, start from the neutral look and change the `--lc-*` variables (below):
 
 ```js
-LegalConsent.init({ look: 'neutral' });            // with or without the logo: brand is separate
+LegalConsent.init({ look: 'neutral' });
 ```
 
-or the `cookie-banner.neutral.min.js` build, which is already `look: 'neutral'` and `brand: 'none'`. The neutral look
+or the `cookie-banner.neutral.min.js` build, which is already `look: 'neutral'`. The neutral look
 sets `data-lc-look="neutral"` on the `.lc` elements; the `'sitoanorma'` look sets no attribute.
 
-With `brand: 'sitoanorma'` the header of the banner and of the preferences shows the logo, two lines tall, and next to
+The header of the banner and of the preferences shows the logo, two lines tall, and next to
 it a small "SitoANorma" line above the title. The dialog's accessible name is the title only.
 
 ```html
@@ -216,9 +215,8 @@ Or `import '@sitoanorma/cookie-banner/css'` from JavaScript: the export ships it
 
 ## Reopen button
 
-After the choice, the "Cookie preferences" button appears: by default it is the logo only (the neutral icon with
-`brand: 'none'`), with no visible label; the label stays for screen readers and in the `title`. Default position:
-`'bottom-right'` with `brand: 'sitoanorma'`, otherwise `'bottom-left'`.
+After the choice, the "Cookie preferences" button appears: by default it is the logo only, with no visible label;
+the label stays for screen readers and in the `title`. Default position: `'bottom-right'`.
 
 ```js
 reopenButton: 'bottom-left'                              // logo only, on the left
