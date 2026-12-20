@@ -1,4 +1,4 @@
-/*! @sitoanorma/cookie-banner 0.23.0 | FSL-1.1-MIT | https://sitoanorma.it | standard data-legal 0.1 */
+/*! @sitoanorma/cookie-banner 0.23.0 | PolyForm Shield 1.0.0 https://polyformproject.org/licenses/shield/1.0.0 | https://sitoanorma.it | standard data-legal 0.1 */
 
 // src/brand.ts
 function branded(config = {}) {

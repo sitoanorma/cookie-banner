@@ -5,6 +5,10 @@ Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le v
 
 ## [Non rilasciato]
 
+### Licenza
+
+- PolyForm Shield 1.0.0 al posto di FSL-1.1-MIT: codice visibile, uso libero anche nei siti dei clienti, vietati i prodotti concorrenti, nessun passaggio a MIT. Le versioni già pubblicate su npm restano MIT.
+
 ### Corretto
 
 - Il testo del pulsante «Preferenze cookie» non scende sotto i 14 px nei siti dove `1rem` vale meno di 16 px, come il tema Luma di Magento.

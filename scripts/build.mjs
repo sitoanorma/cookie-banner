@@ -5,7 +5,7 @@ import { readFileSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const banner = `/*! @sitoanorma/cookie-banner ${pkg.version} | ${pkg.license} | https://sitoanorma.it | standard data-legal 0.1 */`;
+const banner = `/*! @sitoanorma/cookie-banner ${pkg.version} | PolyForm Shield 1.0.0 https://polyformproject.org/licenses/shield/1.0.0 | https://sitoanorma.it | standard data-legal 0.1 */`;
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist');
 rmSync('dist-platform', { recursive: true, force: true });
