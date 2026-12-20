@@ -3,6 +3,12 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
+## [Non rilasciato]
+
+### Corretto
+
+- Il testo del pulsante «Preferenze cookie» non scende sotto i 14 px nei siti dove `1rem` vale meno di 16 px, come il tema Luma di Magento.
+
 ## [0.23.0] - 2026-12-14
 
 ### Modifiche incompatibili

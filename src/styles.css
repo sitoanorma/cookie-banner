@@ -262,7 +262,7 @@
   min-height: 2.75rem; padding: 0.5rem 0.875rem;
   background: var(--lc-bg); color: var(--lc-fg);
   border: 1px solid var(--lc-border); border-radius: 999px; box-shadow: var(--lc-shadow);
-  font-size: 0.875rem; font-weight: 600; line-height: 1.2; cursor: pointer;
+  font-size: max(0.875rem, 14px); font-weight: 600; line-height: 1.2; cursor: pointer;
 }
 .lc-reopen:where([data-lc-pos="bottom-right"]) { left: auto; right: 1rem; }
 .lc-reopen:where([data-lc-hidden]) { visibility: hidden; opacity: 0; pointer-events: none; }
