@@ -12,6 +12,10 @@ export declare function reopenSettings(config: Pick<Config, 'reopenButton' | 'br
  * pagina. "necessary" c'è sempre. Senza nessuna categoria trovata restano solo i necessari (niente banner).
  */
 export declare function pickCategories(configured: Category[] | undefined, used: Iterable<string>): Category[];
+/** Durata della scelta in mesi interi; 6 se manca o non è un numero positivo. Accetta anche un numero scritto come testo. */
+export declare function monthsOf(v: unknown): number;
+/** true se `url` porta alla pagina aperta (stesso percorso, senza contare lo slash finale e i parametri). */
+export declare function samePage(current: string, url: string | undefined): boolean;
 /** Host di sviluppo: localhost, 127.0.0.1, ::1 e *.local. */
 export declare function isDevHost(hostname: string): boolean;
 /** Esegue `fn` al massimo una volta ogni `ms` millisecondi, con un'ultima chiamata alla fine della raffica. */

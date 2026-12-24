@@ -3,13 +3,31 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
-## [Non rilasciato]
+## [0.23.0] - 2026-12-24
 
 ### Licenza
 
 - PolyForm Shield 1.0.0 al posto di FSL-1.1-MIT: codice visibile, uso libero anche nei siti dei clienti, vietati i prodotti concorrenti, nessun passaggio a MIT. Le versioni già pubblicate su npm restano MIT.
 
 ### Corretto
+
+- Gli script riattivati che aspettano `load` o `DOMContentLoaded` (`window.onload`, `addEventListener`, jQuery) partono anche a pagina già caricata, una volta sola.
+- Più schede aperte: la scelta fatta in una vale subito nelle altre, anche al ritorno con il tasto Indietro.
+- Navigazioni che sostituiscono `<body>` (Turbo, Astro, htmx): banner, preferenze e pulsante tornano al loro posto, senza copie doppie.
+- Pagine senza cookie né localStorage (iframe con `sandbox`): il banner si apre, prima lo script si fermava.
+- Trusted Types: criterio `sitoanorma`, da ammettere nella CSP con `trusted-types sitoanorma`.
+- Uno script bloccato che va in errore non ferma i successivi; il consenso si ricontrolla prima di ogni script in coda.
+- Il segnaposto di un contenuto con una categoria sconosciuta apre le preferenze; prima accettava tutte le categorie.
+- `policyVersion` numerica: il banner ricompariva a ogni caricamento. `maxAgeMonths` accetta anche una stringa.
+- Una versione letta dalla dichiarazione nel corpo della pagina aggiorna anche Consent Mode.
+- **Sicurezza**: `data-legal-src` con `javascript:`, `data:` o `blob:` resta bloccato, con un errore in console. Prima un iframe con `javascript:` eseguiva il codice dopo il consenso.
+- Indirizzi `javascript:` rifiutati per policy e fornitori.
+- `services[].storage[]` letto come `cookies[]` con `type`, anche per la revoca. `updated` si scrive solo se `policyVersion` è una data.
+- La pagina della cookie policy o della privacy policy si può scorrere e leggere anche con il banner aperto.
+- La revoca cancella anche le chiavi dichiarate di localStorage e sessionStorage, ricontrolla i cookie al caricamento successivo e non tocca quelli di un servizio ancora accettato.
+- Consensi con data futura (oltre 24 ore) non validi.
+- `data-legal-action` funziona dentro gli shadow DOM aperti.
+- `reset()` senza ricarica emette `legal:ready`; `legalConsent.set()` funziona anche chiamato in `<head>`.
 
 - Il testo del pulsante «Preferenze cookie» non scende sotto i 14 px nei siti dove `1rem` vale meno di 16 px, come il tema Luma di Magento.
 

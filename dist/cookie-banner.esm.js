@@ -52,6 +52,7 @@ function addMonths(d, months) {
 function isStillValid(s, o) {
   if (s.policy !== o.policy) return false;
   const now = o.now ?? /* @__PURE__ */ new Date();
+  if (Date.parse(s.at) > now.getTime() + 864e5) return false;
   return addMonths(new Date(s.at), o.maxAgeMonths).getTime() > now.getTime();
 }
 function randomId() {
@@ -61,8 +62,8 @@ function randomId() {
   else for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256);
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
-function createState(categories, policy, now = /* @__PURE__ */ new Date(), id = randomId()) {
-  return { v: STANDARD_VERSION, id, at: now.toISOString().replace(/\.\d{3}Z$/, "Z"), policy, categories: normalizeCategories(categories) };
+function createState(categories, policy2, now = /* @__PURE__ */ new Date(), id = randomId()) {
+  return { v: STANDARD_VERSION, id, at: now.toISOString().replace(/\.\d{3}Z$/, "Z"), policy: policy2, categories: normalizeCategories(categories) };
 }
 function newest(a, b) {
   if (!a) return b;
@@ -94,10 +95,13 @@ function readCookie(cookieHeader, name) {
   }
   return null;
 }
+function matchNames(names, patterns) {
+  const res = patterns.filter((p) => /[^*\s]/.test(p)).map((p) => new RegExp("^" + p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*+/g, ".*") + "$"));
+  return names.filter((n2) => res.some((r) => r.test(n2)));
+}
 function matchCookieNames(cookieHeader, patterns) {
-  const res = patterns.map((p) => new RegExp("^" + p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$"));
   const names = cookieHeader.split(";").map((p) => p.split("=")[0].trim()).filter(Boolean);
-  return names.filter((n2) => n2 !== COOKIE_NAME && res.some((r) => r.test(n2)));
+  return matchNames(names, patterns).filter((n2) => n2 !== COOKIE_NAME);
 }
 function cookieDomains(host) {
   const out = [void 0];
@@ -124,8 +128,9 @@ function cleanServices(input) {
     if (typeof s.id !== "string" || typeof s.name !== "string" || !isCategory(s.category)) continue;
     const svc = { id: s.id, name: s.name, category: s.category };
     for (const k of ["provider", "purpose", "country", "transfer", "policy"]) if (typeof s[k] === "string") svc[k] = s[k];
-    if (Array.isArray(s.cookies)) {
-      svc.cookies = s.cookies.filter((c) => !!c && typeof c === "object" && typeof c.name === "string").map((c) => ({
+    const storage = Array.isArray(s.storage) ? s.storage.filter((c) => !!c && c.type !== "cookie" && isStorageType(c.type)) : [];
+    if (Array.isArray(s.cookies) || storage.length) {
+      svc.cookies = [...Array.isArray(s.cookies) ? s.cookies : [], ...storage].filter((c) => !!c && typeof c === "object" && typeof c.name === "string").map((c) => ({
         name: c.name,
         duration: typeof c.duration === "string" ? c.duration : "",
         ...typeof c.purpose === "string" ? { purpose: c.purpose } : {},
@@ -136,9 +141,13 @@ function cleanServices(input) {
   }
   return out;
 }
+function isDate(v) {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(v) : NaN;
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(v);
+}
 function buildDeclaration(services, updated) {
   const d = { v: STANDARD_VERSION, services: cleanServices(services) };
-  if (updated) d.updated = updated;
+  if (updated && isDate(updated)) d.updated = updated;
   return d;
 }
 function parseDeclaration(json) {
@@ -342,16 +351,218 @@ function consentUpdate(w, c) {
   gtag(w)("consent", "update", signals(c));
 }
 
+// src/late.ts
+var DCL = "DOMContentLoaded";
+var LateEvents = class {
+  constructor(doc) {
+    this.scripts = /* @__PURE__ */ new WeakSet();
+    /** Script ancora attesi prima di chiamare i gestori; `live` conta anche quelli che hanno superato il tempo massimo. */
+    this.waiting = 0;
+    this.live = 0;
+    this.list = [];
+    this.undo = [];
+    this.jq = null;
+    this.onload = null;
+    this.running = false;
+    this.seen = {};
+    var _a;
+    this.doc = doc;
+    this.win = doc.defaultView;
+    const mark = (e) => this.seen[e.type] = true;
+    doc.addEventListener(DCL, mark, { capture: true, once: true });
+    (_a = this.win) == null ? void 0 : _a.addEventListener("load", mark, { capture: true, once: true });
+  }
+  /** Prima di inserire uno script riattivato. */
+  begin(script) {
+    this.scripts.add(script);
+    this.waiting++;
+    this.live++;
+    this.install();
+  }
+  /** Lo script è stato eseguito, o si è smesso di aspettarlo. */
+  ready() {
+    this.waiting--;
+    this.schedule();
+  }
+  /** Lo script non eseguirà più niente di sincrono. */
+  end() {
+    this.live--;
+    this.schedule();
+  }
+  passed(type) {
+    var _a, _b, _c;
+    if (this.seen[type]) return true;
+    const t = (_c = (_b = (_a = this.win) == null ? void 0 : _a.performance) == null ? void 0 : _b.getEntriesByType) == null ? void 0 : _c.call(_b, "navigation")[0];
+    if (t) return (type === "load" ? t.loadEventStart : t.domContentLoadedEventStart) > 0;
+    return this.doc.readyState === "complete";
+  }
+  ours() {
+    const s = this.doc.currentScript;
+    return this.running || !!s && this.scripts.has(s);
+  }
+  /** true se il gestore va chiamato da qui perché il suo evento è già passato. */
+  late(target, type) {
+    const known = type === "load" ? target === this.win : type === DCL && (target === this.win || target === this.doc);
+    return known && this.ours() && this.passed(type);
+  }
+  push(type, target, key, run) {
+    if (this.list.some((l) => l.type === type && l.target === target && l.key === key)) return;
+    this.list.push({ type, target, key, run });
+    this.schedule();
+  }
+  event(type, target) {
+    const e = new Event(type);
+    for (const [k, value] of [["target", this.doc], ["currentTarget", target]]) Object.defineProperty(e, k, { value });
+    return e;
+  }
+  schedule() {
+    if (this.waiting <= 0) setTimeout(() => this.flush());
+  }
+  flush() {
+    if (this.waiting > 0 || this.running) return;
+    this.running = true;
+    while (this.list.length) {
+      const i = Math.max(0, this.list.findIndex((l2) => l2.type === DCL));
+      const [l] = this.list.splice(i, 1);
+      try {
+        l.run();
+      } catch (e) {
+        setTimeout(() => {
+          throw e;
+        });
+      }
+    }
+    this.running = false;
+    if (this.live <= 0) this.uninstall();
+  }
+  install() {
+    const w = this.win;
+    if (!w) return;
+    if (!this.undo.length) {
+      this.onload = null;
+      this.listen(w);
+      this.listen(this.doc);
+      this.onloadProperty(w);
+    }
+    this.jquery(w);
+  }
+  uninstall() {
+    for (const f of this.undo.splice(0)) f();
+    this.jq = null;
+  }
+  /** Sostituisce una proprietà e prepara il ripristino, che non tocca un valore messo nel frattempo da altri. */
+  swap(o, name, next) {
+    const old = Object.getOwnPropertyDescriptor(o, name);
+    if (old && !old.configurable) return;
+    Object.defineProperty(o, name, { ...next, configurable: true, enumerable: (old == null ? void 0 : old.enumerable) ?? true });
+    this.undo.push(() => {
+      const now = Object.getOwnPropertyDescriptor(o, name);
+      if (!now || now.value !== next.value || now.set !== next.set) return;
+      if (old) Object.defineProperty(o, name, old);
+      else delete o[name];
+    });
+  }
+  listen(target) {
+    const self = this;
+    const original = target.addEventListener;
+    this.swap(target, "addEventListener", {
+      writable: true,
+      value: function(type, fn, options) {
+        const on = this ?? target;
+        if (!fn || !self.late(on, String(type))) return original.apply(on, arguments);
+        const signal = typeof options === "object" ? options == null ? void 0 : options.signal : void 0;
+        self.push(String(type), on, fn, () => {
+          if (signal == null ? void 0 : signal.aborted) return;
+          if (typeof fn === "function") fn.call(on, self.event(type, on));
+          else fn.handleEvent(self.event(type, on));
+        });
+      }
+    });
+  }
+  /**
+   * `window.onload = f` a pagina caricata. A questi script la proprietà risulta vuota: con il classico
+   * `var prima = window.onload; window.onload = function () { prima(); mia(); }` il gestore già scattato girerebbe due volte.
+   */
+  onloadProperty(w) {
+    const old = Object.getOwnPropertyDescriptor(w, "onload");
+    if (!(old == null ? void 0 : old.get) || !old.set) return;
+    const self = this;
+    this.swap(w, "onload", {
+      get: () => self.late(w, "load") ? self.onload : old.get.call(w),
+      set(fn) {
+        if (!self.late(w, "load")) return void old.set.call(w, fn);
+        self.onload = typeof fn === "function" ? fn : null;
+        self.push("load", w, "onload", () => {
+          const f = self.onload;
+          self.onload = null;
+          f == null ? void 0 : f.call(w, self.event("load", w));
+        });
+      }
+    });
+  }
+  /** jQuery registra sull'elemento un solo gestore per evento: il secondo `$(window).on('load')` non passa da addEventListener. */
+  jquery(w) {
+    var _a;
+    const jq = w.jQuery;
+    const add = (_a = jq == null ? void 0 : jq.event) == null ? void 0 : _a.add;
+    if (!jq || !add || jq === this.jq) return;
+    this.jq = jq;
+    const self = this;
+    this.swap(jq.event, "add", {
+      writable: true,
+      value: function(elem, types, fn, data, ...rest) {
+        if (typeof types !== "string" || typeof fn !== "function") return add.call(this, elem, types, fn, data, ...rest);
+        const [now, later] = [[], []];
+        for (const t of types.split(/\s+/).filter(Boolean)) (self.late(elem, t.split(".")[0]) ? now : later).push(t);
+        for (const t of now) {
+          const type = t.split(".")[0];
+          self.push(type, elem, fn, () => {
+            const native = self.event(type, elem);
+            fn.call(elem, jq.Event ? new jq.Event(type, { target: self.doc, currentTarget: elem, data }) : native);
+          });
+        }
+        if (later.length || !now.length) return add.call(this, elem, now.length ? later.join(" ") : types, fn, data, ...rest);
+      }
+    });
+  }
+};
+
 // src/blocker.ts
 var BLOCKED_SELECTOR = 'script[type="text/plain"][data-legal-category],iframe[data-legal-category],[data-legal-src][data-legal-category]:not(script):not(iframe):not(button):not(input)';
 var ACTIVE = "data-legal-activated";
+var HIDDEN = "data-lc-blocked";
 var categoriesOf = (el) => (el.getAttribute("data-legal-category") || "").split(/\s+/).filter(Boolean);
-function runScript(old) {
+function safeSrc(el, src) {
+  try {
+    const { protocol } = new URL(src, el.baseURI);
+    return /^https?:$/.test(protocol) || !/^(javascript|data|blob|vbscript):$/.test(protocol) && protocol === new URL(el.baseURI).protocol;
+  } catch {
+    return false;
+  }
+}
+var SKIP = ["type", "src", "data-legal-src", "data-legal-type", ACTIVE];
+var policy;
+function trusted(value, method) {
+  if (policy === void 0) {
+    policy = null;
+    const tt = globalThis.trustedTypes;
+    try {
+      if (tt) policy = tt.createPolicy("sitoanorma", { createScript: (s) => s, createScriptURL: (s) => s });
+    } catch {
+    }
+  }
+  return policy ? policy[method](value) : value;
+}
+function runScript(old, late) {
   return new Promise((resolve) => {
     if (!old.isConnected) return resolve();
     const s = old.ownerDocument.createElement("script");
     for (const a of Array.from(old.attributes)) {
-      if (a.name !== "type" && a.name !== "data-legal-src" && a.name !== "data-legal-type" && a.name !== ACTIVE) s.setAttribute(a.name, a.value);
+      if (SKIP.includes(a.name)) continue;
+      try {
+        s.setAttributeNode(a.cloneNode());
+      } catch {
+      }
     }
     const type = old.getAttribute("data-legal-type");
     if (type) s.type = type;
@@ -366,17 +577,30 @@ function runScript(old) {
       const fin = () => {
         if (!done) {
           done = true;
+          late.ready();
           resolve();
         }
       };
-      s.addEventListener("load", fin);
-      s.addEventListener("error", fin);
+      s.src = trusted(src, "createScriptURL");
+      late.begin(s);
+      for (const type2 of ["load", "error"])
+        s.addEventListener(type2, () => {
+          fin();
+          late.end();
+        }, { once: true });
       setTimeout(fin, 5e3);
-      s.src = src;
     } else {
-      s.text = old.text;
+      s.text = trusted(old.text, "createScript");
+      late.begin(s);
     }
-    old.replaceWith(s);
+    try {
+      old.replaceWith(s);
+    } finally {
+      if (!src) {
+        late.ready();
+        late.end();
+      }
+    }
     if (!wait) resolve();
   });
 }
@@ -385,7 +609,9 @@ var Blocker = class {
     this.queue = Promise.resolve();
     this.placeholders = /* @__PURE__ */ new Map();
     this.observer = null;
+    this.refused = /* @__PURE__ */ new WeakSet();
     this.doc = doc;
+    this.late = new LateEvents(doc);
     this.granted = granted;
     this.placeholder = placeholder;
   }
@@ -397,20 +623,48 @@ var Blocker = class {
     for (const el of list) this.process(el);
   }
   /** Osserva gli elementi aggiunti dopo (pagine dinamiche). */
-  observe() {
+  observe(after) {
     if (this.observer || typeof MutationObserver === "undefined") return;
     this.observer = new MutationObserver((records) => {
-      for (const r of records) for (const n2 of Array.from(r.addedNodes)) if (n2.nodeType === 1) this.scan(n2);
+      let removed = false;
+      for (const r of records) {
+        removed || (removed = r.removedNodes.length > 0);
+        for (const n2 of Array.from(r.addedNodes)) if (n2.nodeType === 1 && n2.isConnected) this.scan(n2);
+      }
+      if (removed) this.sweep();
+      after == null ? void 0 : after();
     });
     this.observer.observe(this.doc.documentElement, { childList: true, subtree: true });
   }
+  /** Toglie i segnaposto degli iframe che la pagina ha rimosso. */
+  sweep() {
+    for (const [el, ph] of this.placeholders) {
+      if (el.isConnected) continue;
+      ph.remove();
+      this.placeholders.delete(el);
+    }
+  }
+  /** Toglie i segnaposto copiati insieme alla pagina (cache di Turbo) che non appartengono a nessun iframe seguito. */
+  dropCopies() {
+    const own = new Set(this.placeholders.values());
+    this.doc.querySelectorAll(".lc-ph[data-legal-placeholder]").forEach((el) => !own.has(el) && el.remove());
+  }
   process(el) {
     const cats = categoriesOf(el);
-    const ok = cats.length > 0 && this.granted(cats);
+    const src = el.getAttribute("data-legal-src") || el.tagName === "SCRIPT" && el.getAttribute("src");
+    const safe = !src || safeSrc(el, src);
+    if (!safe && !this.refused.has(el)) {
+      this.refused.add(el);
+      console.error("[sitoanorma] data-legal-src ammette solo indirizzi http, https o relativi: elemento lasciato bloccato.", el);
+    }
+    const ok = safe && cats.length > 0 && this.granted(cats);
     if (el.tagName === "SCRIPT") {
       if (ok && !el.hasAttribute(ACTIVE)) {
         el.setAttribute(ACTIVE, "");
-        this.queue = this.queue.then(() => runScript(el));
+        this.queue = this.queue.then(() => {
+          if (this.granted(cats)) return runScript(el, this.late);
+          el.removeAttribute(ACTIVE);
+        }).catch((e) => console.error('[sitoanorma] script non avviato. Con i Trusted Types serve la policy "sitoanorma" nella CSP.', e));
       }
       return;
     }
@@ -423,11 +677,16 @@ var Blocker = class {
     }
   }
   block(el, cats) {
-    if (this.placeholders.has(el)) return;
+    const old = this.placeholders.get(el);
+    if (old) {
+      if (old.parentNode !== el.parentNode) el.before(old);
+      return;
+    }
     if (el.getAttribute("src") && el.getAttribute("src") !== "about:blank") {
       console.warn("[sitoanorma] iframe con src e data-legal-category: il caricamento \xE8 gi\xE0 partito, usa data-legal-src.", el);
     }
     const ph = this.placeholder(el, cats);
+    el.setAttribute(HIDDEN, "");
     el.hidden = true;
     el.style.setProperty("display", "none", "important");
     el.before(ph);
@@ -442,10 +701,13 @@ var Blocker = class {
     if (ph) {
       ph.remove();
       this.placeholders.delete(el);
+    }
+    if (el.hasAttribute(HIDDEN)) {
+      el.removeAttribute(HIDDEN);
       el.hidden = false;
       el.style.removeProperty("display");
-      if (hadFocus) el.focus();
     }
+    if (hadFocus) el.focus();
   }
   /** Revoca senza ricaricare la pagina: l'embed torna vuoto con il segnaposto (gli script già eseguiti non si possono fermare). */
   deactivate(el) {
@@ -505,6 +767,16 @@ var uid = (p) => `lc-${p}-${++n}`;
 var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,iframe,[tabindex]:not([tabindex="-1"])';
 function focusables(root) {
   return Array.from(root.querySelectorAll(FOCUSABLE)).filter((e) => e.getClientRects().length > 0 && !e.closest("[hidden],[inert]"));
+}
+function safeHref(url) {
+  if (typeof url !== "string" || !url.trim()) return void 0;
+  try {
+    if (/^(?:https?|mailto|file):$/.test(new URL(url, document.baseURI).protocol)) return url;
+  } catch {
+    return url;
+  }
+  console.warn("[sitoanorma] indirizzo ignorato, servono http, https o un percorso del sito:", url);
+  return void 0;
 }
 function isShown(el) {
   return !!el && el.isConnected && el.getClientRects().length > 0;
@@ -578,6 +850,7 @@ function serviceItem(ctx, s) {
   ];
   const dl = h("dl", { class: "lc-dl" });
   for (const [k, v] of rows) if (v) dl.append(h("dt", {}, [k]), h("dd", {}, [v]));
+  const policy2 = safeHref(s.policy);
   const typed = !!((_a = s.cookies) == null ? void 0 : _a.some((c) => c.type));
   const cookies = ((_b = s.cookies) == null ? void 0 : _b.length) ? h("table", { class: "lc-table" }, [
     h("caption", { class: "lc-sr" }, [`${t.cookieName}: ${s.name}`]),
@@ -588,7 +861,7 @@ function serviceItem(ctx, s) {
     h("p", { class: "lc-svc-name" }, [s.name]),
     dl.childNodes.length ? dl : null,
     cookies,
-    s.policy ? h("p", {}, [h("a", { href: s.policy, rel: "noopener", target: "_blank" }, [t.providerPolicy, h("span", { class: "lc-sr" }, [` ${s.name} ${t.newWindow}`])])]) : null
+    policy2 ? h("p", {}, [h("a", { href: policy2, rel: "noopener", target: "_blank" }, [t.providerPolicy, h("span", { class: "lc-sr" }, [` ${s.name} ${t.newWindow}`])])]) : null
   ]);
 }
 function renderPrefs(ctx) {
@@ -696,6 +969,21 @@ function pickCategories(configured, used) {
   const u = new Set(used);
   return CATEGORIES.filter((c) => c === "necessary" || u.has(c));
 }
+function monthsOf(v) {
+  const n2 = typeof v === "string" || typeof v === "number" ? Number(v) : NaN;
+  return Number.isFinite(n2) && n2 > 0 ? Math.min(1200, Math.max(1, Math.round(n2))) : 6;
+}
+function samePage(current, url) {
+  if (!url) return false;
+  try {
+    const a = new URL(current);
+    const b = new URL(url, current);
+    const path = (u) => u.pathname.replace(/\/(?:index\.html)?$/, "") || "/";
+    return a.origin === b.origin && path(a) === path(b) && (!b.hash || a.hash === b.hash);
+  } catch {
+    return false;
+  }
+}
 function isDevHost(hostname) {
   const h2 = hostname.toLowerCase().replace(/^\[|\]$/g, "");
   return h2 === "localhost" || h2 === "127.0.0.1" || h2 === "::1" || h2.endsWith(".localhost") || h2.endsWith(".local");
@@ -734,7 +1022,7 @@ function init(config = {}, scriptNonce) {
   if (w.legalConsent && w.legalConsent.__lc) return w.legalConsent;
   const lang = pickLang(config.lang, doc.documentElement.lang);
   const t = getTexts(lang, config.texts);
-  const maxAgeMonths = config.maxAgeMonths && config.maxAgeMonths > 0 ? config.maxAgeMonths : 6;
+  const maxAgeMonths = monthsOf(config.maxAgeMonths);
   const reloadOnRevoke = config.reloadOnRevoke !== false;
   const debug = config.debug === true || isDevHost(location.hostname);
   const motion = () => {
@@ -746,16 +1034,30 @@ function init(config = {}, scriptNonce) {
     var _a2;
     return parseDeclaration((_a2 = doc.querySelector(DECLARATION_SELECTOR)) == null ? void 0 : _a2.textContent);
   };
-  let policy = config.policyVersion ?? ((_a = pageDeclaration()) == null ? void 0 : _a.updated) ?? "";
+  const configPolicy = config.policyVersion === void 0 || config.policyVersion === null ? void 0 : String(config.policyVersion);
+  let policy2 = configPolicy ?? ((_a = pageDeclaration()) == null ? void 0 : _a.updated) ?? "";
+  const readCookies = () => {
+    try {
+      return doc.cookie;
+    } catch {
+      return "";
+    }
+  };
+  const writeCookie = (c) => {
+    try {
+      doc.cookie = c;
+    } catch {
+    }
+  };
   const readStored = () => {
     let ls = null;
     try {
       ls = w.localStorage.getItem(STORAGE_KEY);
     } catch {
     }
-    return newest(parseState(ls), parseState(readCookie(doc.cookie, COOKIE_NAME)));
+    return newest(parseState(ls), parseState(readCookie(readCookies(), COOKIE_NAME)));
   };
-  const valid = (s) => s && isStillValid(s, { policy, maxAgeMonths }) ? s : null;
+  const valid = (s) => s && isStillValid(s, { policy: policy2, maxAgeMonths }) ? s : null;
   let state = valid(readStored());
   if (gcm) {
     consentDefault(w, gcm);
@@ -774,10 +1076,12 @@ function init(config = {}, scriptNonce) {
   let resize = null;
   let leaving = null;
   let reopenForced = null;
+  let style = null;
+  const drawn = /* @__PURE__ */ new WeakSet();
   let reopenWanted = false;
   const scrollPadding = doc.documentElement.style.scrollPaddingBottom;
   let bannerSuspended = false;
-  const lockScroll = config.lockScroll !== false;
+  const isModal = () => config.lockScroll !== false && !samePage(location.href, config.cookiePolicyUrl) && !samePage(location.href, config.privacyPolicyUrl);
   let unlock = null;
   const granted = (cats) => !!state && cats.every((c) => isCategory(c) && state.categories[c]);
   const persist = (s) => {
@@ -787,12 +1091,24 @@ function init(config = {}, scriptNonce) {
       else w.localStorage.removeItem(STORAGE_KEY);
     } catch {
     }
-    doc.cookie = s ? cookieString(s, { secure: location.protocol === "https:", domain, maxAgeMonths }) : expiredCookieString(COOKIE_NAME, domain);
+    if (domain || !s) writeCookie(expiredCookieString(COOKIE_NAME));
+    if (s) writeCookie(cookieString(s, { secure: location.protocol === "https:", domain, maxAgeMonths }));
+    else if (domain) writeCookie(expiredCookieString(COOKIE_NAME, domain));
   };
   const clearCookies = (cats) => {
-    const patterns = services.filter((s) => cats.includes(s.category)).flatMap((s) => (s.cookies ?? []).map((c) => c.name));
-    if (!patterns.length) return;
-    for (const name of matchCookieNames(doc.cookie, patterns)) for (const d of cookieDomains(location.hostname)) doc.cookie = expiredCookieString(name, d);
+    const kept = new Set(services.filter((s) => !cats.includes(s.category)).flatMap((s) => (s.cookies ?? []).map((c) => c.name)));
+    const entries = services.filter((s) => cats.includes(s.category)).flatMap((s) => (s.cookies ?? []).filter((c) => !kept.has(c.name)));
+    const names = (type) => entries.filter((c) => (c.type ?? "cookie") === type).map((c) => c.name);
+    const cookies = names("cookie");
+    if (cookies.length) for (const name of matchCookieNames(readCookies(), cookies)) for (const d of cookieDomains(location.hostname)) writeCookie(expiredCookieString(name, d));
+    for (const type of ["localStorage", "sessionStorage"]) {
+      const patterns = names(type);
+      if (!patterns.length) continue;
+      try {
+        for (const key of matchNames(Object.keys(w[type]), patterns)) if (key !== STORAGE_KEY) w[type].removeItem(key);
+      } catch {
+      }
+    }
   };
   const shownCategories = () => {
     const used = new Set(services.map((s) => s.category));
@@ -850,7 +1166,7 @@ function init(config = {}, scriptNonce) {
   };
   const lock = () => {
     var _a2, _b, _c;
-    if (!lockScroll || unlock) return;
+    if (!isModal() || unlock) return;
     const html = doc.documentElement;
     const body = doc.body;
     const hs = html.style;
@@ -901,7 +1217,7 @@ function init(config = {}, scriptNonce) {
     leaving == null ? void 0 : leaving();
     banner.hidden = false;
     bannerSuspended = false;
-    if (lockScroll) banner.setAttribute("aria-modal", "true");
+    banner.setAttribute("aria-modal", String(isModal()));
     lock();
     showReopen(false);
     if (typeof ResizeObserver !== "undefined" && !resize) {
@@ -955,7 +1271,7 @@ function init(config = {}, scriptNonce) {
     }
   };
   const bannerTrap = (e) => {
-    if (!lockScroll || !banner || leaving || !isShown(banner) || e.key !== "Tab") return;
+    if (!isModal() || !banner || leaving || !isShown(banner) || e.key !== "Tab") return;
     const f = focusables(banner);
     if (!f.length) return;
     const first = f[0];
@@ -1063,7 +1379,7 @@ function init(config = {}, scriptNonce) {
   };
   const choose = (cats, keepFocus = false) => {
     const prev = state;
-    const next = createState(cats, policy);
+    const next = createState(cats, policy2);
     state = next;
     persist(next);
     const lost = revoked(prev == null ? void 0 : prev.categories, next.categories);
@@ -1083,7 +1399,7 @@ function init(config = {}, scriptNonce) {
     sendRecord(next);
     emitConsent(next);
     if (restore instanceof HTMLElement && restore !== doc.body && isShown(restore)) restore.focus();
-    else if (!keepFocus && (!doc.activeElement || doc.activeElement === doc.body || (prefs == null ? void 0 : prefs.contains(doc.activeElement)) || (banner == null ? void 0 : banner.contains(doc.activeElement)))) {
+    else if (!keepFocus && doc.body && (!doc.activeElement || doc.activeElement === doc.body || (prefs == null ? void 0 : prefs.contains(doc.activeElement)) || (banner == null ? void 0 : banner.contains(doc.activeElement)))) {
       const anchor = h("span", { tabindex: "-1" });
       doc.body.prepend(anchor);
       anchor.focus({ preventScroll: true });
@@ -1096,7 +1412,8 @@ function init(config = {}, scriptNonce) {
   };
   const onClick = (e) => {
     var _a2, _b;
-    const el = (_b = (_a2 = e.target) == null ? void 0 : _a2.closest) == null ? void 0 : _b.call(_a2, "[data-legal-action],[data-lc-dismiss]");
+    const target = ((_a2 = e.composedPath) == null ? void 0 : _a2.call(e)[0]) ?? e.target;
+    const el = (_b = target == null ? void 0 : target.closest) == null ? void 0 : _b.call(target, "[data-legal-action],[data-lc-dismiss]");
     if (!el) return;
     if (el.hasAttribute("data-lc-dismiss")) {
       e.preventDefault();
@@ -1108,8 +1425,12 @@ function init(config = {}, scriptNonce) {
     e.preventDefault();
     switch (action) {
       case "accept": {
-        const only = categoriesOf(el).filter(isCategory);
-        if (only.length) {
+        const named = categoriesOf(el);
+        const only = named.filter(isCategory);
+        if (named.length && !only.length) {
+          console.warn(`[sitoanorma] categoria sconosciuta: "${named.join(" ")}". Valgono preferences, analytics e marketing.`);
+          openPrefs(el);
+        } else if (only.length) {
           const cur = state ? { ...state.categories } : {};
           for (const c of only) cur[c] = true;
           choose(cur, !!el.closest(".lc-ph"));
@@ -1139,14 +1460,17 @@ function init(config = {}, scriptNonce) {
     const existing = pageDeclaration();
     services = config.services ? buildDeclaration(config.services).services : (existing == null ? void 0 : existing.services) ?? [];
     if (config.services && !existing) {
-      const updated = config.policyVersion;
+      const updated = configPolicy;
       doc.head.append(h("script", { type: "application/json", "data-legal": "cookie-declaration" }, [declarationJson(buildDeclaration(config.services, updated))]));
     }
-    if (!config.policyVersion && (existing == null ? void 0 : existing.updated) && existing.updated !== policy) {
-      policy = existing.updated;
+    if (!configPolicy && (existing == null ? void 0 : existing.updated) && existing.updated !== policy2) {
+      policy2 = existing.updated;
+      const before = state;
       state = valid(readStored());
+      if (gcm && (state || before)) consentUpdate(w, normalizeCategories(state == null ? void 0 : state.categories));
     }
-    if (!policy) console.warn("[sitoanorma] manca policyVersion: senza versione la scelta non viene richiesta quando cambia la cookie policy.");
+    if (state) clearCookies(CATEGORIES.filter((c) => !state.categories[c]));
+    if (!policy2) console.warn("[sitoanorma] manca policyVersion: senza versione la scelta non viene richiesta quando cambia la cookie policy.");
     if (!config.cookiePolicyUrl && config.render !== "never") console.warn("[sitoanorma] manca cookiePolicyUrl: il primo livello deve avere il link alla cookie policy.");
     if (!doc.querySelector('meta[name="legal-standard"]')) doc.head.append(h("meta", { name: "legal-standard", content: STANDARD_VERSION }));
     const theme = config.theme ?? "auto";
@@ -1154,8 +1478,8 @@ function init(config = {}, scriptNonce) {
       t,
       categories: shownCategories(),
       services,
-      cookiePolicyUrl: config.cookiePolicyUrl,
-      privacyPolicyUrl: config.privacyPolicyUrl,
+      cookiePolicyUrl: safeHref(config.cookiePolicyUrl),
+      privacyPolicyUrl: safeHref(config.privacyPolicyUrl),
       brand: config.brand ?? "none",
       brandName: config.brandName !== false,
       credit: config.credit !== false,
@@ -1164,26 +1488,28 @@ function init(config = {}, scriptNonce) {
       maxAgeMonths
     };
     if (config.injectCss !== false && !doc.querySelector("style[data-lc-style]")) {
-      const style = h("style", { "data-lc-style": "" }, [styles_default]);
+      style = h("style", { "data-lc-style": "" }, [styles_default]);
       const nonce = config.nonce ?? scriptNonce;
       if (nonce) style.nonce = nonce;
       doc.head.prepend(style);
     }
-    banner = doc.querySelector('[data-legal="cookie-banner"]');
-    prefs = doc.querySelector('[data-legal="cookie-preferences"]');
+    findMarkup();
     const draw = config.render !== "never";
     if (!banner && draw) {
       banner = renderBanner(ui);
+      drawn.add(banner);
       doc.body.prepend(banner);
     }
     if (!prefs && draw) {
       prefs = renderPrefs(ui);
+      drawn.add(prefs);
       doc.body.append(prefs);
     }
-    if (prefs instanceof HTMLDialogElement) prefs.addEventListener("close", () => !prefs.open && afterPrefsClosed(true));
+    wirePrefs();
     const ro = reopenSettings(config);
     if (ro && draw && !nothingToAsk()) {
       reopen = renderReopen(ui, ro.position, ro.label);
+      drawn.add(reopen);
       doc.body.prepend(reopen);
       if (config.reopenHidden) {
         const check = throttle(updateReopen, 150);
@@ -1197,6 +1523,7 @@ function init(config = {}, scriptNonce) {
       if (doc.body) mo.observe(doc.body, { attributes: true });
     }
     status = renderStatus();
+    drawn.add(status);
     doc.body.append(status);
     doc.addEventListener("click", onClick);
     doc.addEventListener("keydown", trap);
@@ -1210,7 +1537,7 @@ function init(config = {}, scriptNonce) {
       return renderPlaceholder(ui, iframe, cats, name(iframe));
     });
     blocker.scan();
-    blocker.observe();
+    blocker.observe(afterMutation);
     if (state || nothingToAsk()) {
       if (banner) banner.hidden = true;
       showReopen(!!state);
@@ -1218,6 +1545,88 @@ function init(config = {}, scriptNonce) {
     const loaded = state;
     if (loaded && config.emitOnLoad) emitConsent({ ...loaded, categories: { ...loaded.categories } });
     queueMicrotask(() => doc.dispatchEvent(new CustomEvent("legal:ready", { detail: api.get() })));
+    w.addEventListener("storage", (e) => (e.key === STORAGE_KEY || e.key === null) && follow());
+    w.addEventListener("pageshow", (e) => e.persisted && follow());
+  };
+  const follow = () => {
+    const next = valid(readStored());
+    if ((next == null ? void 0 : next.id) === (state == null ? void 0 : state.id) && (next == null ? void 0 : next.at) === (state == null ? void 0 : state.at)) return;
+    if (!next && !storageWorks()) return;
+    state = next;
+    const cats = normalizeCategories(next == null ? void 0 : next.categories);
+    if (gcm) consentUpdate(w, cats);
+    clearCookies(CATEGORIES.filter((c) => !cats[c]));
+    blocker == null ? void 0 : blocker.scan();
+    if (next) {
+      closePrefs(false);
+      bannerSuspended = false;
+      hideBanner();
+      showReopen(true);
+      emitConsent({ ...next, categories: { ...next.categories } });
+    } else {
+      if (!nothingToAsk()) showBanner();
+      doc.dispatchEvent(new CustomEvent("legal:ready", { detail: null }));
+    }
+  };
+  const storageWorks = () => {
+    try {
+      w.localStorage.setItem("lc-t", "1");
+      w.localStorage.removeItem("lc-t");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const findMarkup = () => {
+    banner = doc.querySelector('[data-legal="cookie-banner"]');
+    prefs = doc.querySelector('[data-legal="cookie-preferences"]');
+  };
+  const wired = /* @__PURE__ */ new WeakSet();
+  const wirePrefs = () => {
+    const d = prefs;
+    if (!(d instanceof HTMLDialogElement) || wired.has(d)) return;
+    wired.add(d);
+    d.addEventListener("close", () => d === prefs && !d.open && afterPrefsClosed(true));
+  };
+  let href = location.href;
+  let mounts = [];
+  const afterMutation = () => {
+    if (!ui || !doc.body || !doc.head) return;
+    const moved = location.href !== href;
+    href = location.href;
+    const own = [banner, prefs, reopen, status].filter((el) => !!el);
+    const lost = own.some((el) => !el.isConnected);
+    if (style && !style.isConnected) doc.head.prepend(style);
+    if (lost) {
+      const now = Date.now();
+      mounts = mounts.filter((x) => now - x < 1e3);
+      if (mounts.length >= 10) return;
+      mounts.push(now);
+      const wasOpen = !!banner && !banner.hidden && !leaving;
+      if (prefsOpen) {
+        prefsOpen = false;
+        if (prefs instanceof HTMLDialogElement) prefs.removeAttribute("open");
+        else if (prefs) prefs.hidden = true;
+      }
+      doc.querySelectorAll('.lc-banner,.lc-prefs,.lc-reopen,.lc-sr[role="status"]').forEach((el) => !drawn.has(el) && el.classList.contains("lc") && el.remove());
+      blocker == null ? void 0 : blocker.dropCopies();
+      for (const el of own) if (drawn.has(el) && !el.isConnected) el === prefs || el === status ? doc.body.append(el) : doc.body.prepend(el);
+      const ownBanner = banner && drawn.has(banner) ? banner : null;
+      const ownPrefs = prefs && drawn.has(prefs) ? prefs : null;
+      findMarkup();
+      banner = ownBanner ?? banner;
+      prefs = ownPrefs ?? prefs;
+      wirePrefs();
+      if (unlock && doc.documentElement.style.overflow !== "hidden") unlock = null;
+      if (state || nothingToAsk()) {
+        if (banner) banner.hidden = true;
+        unlock == null ? void 0 : unlock();
+      } else if (wasOpen || bannerSuspended || banner && !banner.hidden) showBanner();
+    } else if (moved && banner && isShown(banner)) {
+      banner.setAttribute("aria-modal", String(isModal()));
+      if (isModal()) lock();
+      else unlock == null ? void 0 : unlock();
+    }
   };
   const api = {
     __lc: true,
@@ -1236,6 +1645,7 @@ function init(config = {}, scriptNonce) {
       if (gcm) consentUpdate(w, normalizeCategories({}));
       blocker == null ? void 0 : blocker.scan();
       showBanner();
+      if (prev) doc.dispatchEvent(new CustomEvent("legal:ready", { detail: null }));
     },
     open: () => openPrefs(doc.activeElement),
     has: (c) => !!state && !!state.categories[c],

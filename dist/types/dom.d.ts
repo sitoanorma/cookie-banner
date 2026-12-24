@@ -10,5 +10,7 @@ export declare const ICON_COOKIE = "M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 
 export declare function logo(size?: number): SVGSVGElement;
 export declare const uid: (p: string) => string;
 export declare function focusables(root: Element): HTMLElement[];
+/** Indirizzo usabile in un link: percorsi del sito, http(s) e mailto. Un "javascript:" arrivato dalla configurazione si scarta. */
+export declare function safeHref(url: unknown): string | undefined;
 export declare function isShown(el: Element | null | undefined): el is HTMLElement;
 export {};

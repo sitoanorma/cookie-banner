@@ -59,6 +59,18 @@ export function focusables(root: Element): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((e) => e.getClientRects().length > 0 && !e.closest('[hidden],[inert]'));
 }
 
+/** Indirizzo usabile in un link: percorsi del sito, http(s) e mailto. Un "javascript:" arrivato dalla configurazione si scarta. */
+export function safeHref(url: unknown): string | undefined {
+  if (typeof url !== 'string' || !url.trim()) return undefined;
+  try {
+    if (/^(?:https?|mailto|file):$/.test(new URL(url, document.baseURI).protocol)) return url;
+  } catch {
+    return url; // base non valida (about:blank): un percorso relativo resta com'è, uno schema pericoloso si risolve sempre.
+  }
+  console.warn('[sitoanorma] indirizzo ignorato, servono http, https o un percorso del sito:', url);
+  return undefined;
+}
+
 export function isShown(el: Element | null | undefined): el is HTMLElement {
   return !!el && el.isConnected && (el as HTMLElement).getClientRects().length > 0;
 }

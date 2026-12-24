@@ -32,6 +32,26 @@ export function pickCategories(configured: Category[] | undefined, used: Iterabl
   return CATEGORIES.filter((c) => c === 'necessary' || u.has(c));
 }
 
+/** Durata della scelta in mesi interi; 6 se manca o non è un numero positivo. Accetta anche un numero scritto come testo. */
+export function monthsOf(v: unknown): number {
+  const n = typeof v === 'string' || typeof v === 'number' ? Number(v) : NaN;
+  return Number.isFinite(n) && n > 0 ? Math.min(1200, Math.max(1, Math.round(n))) : 6;
+}
+
+/** true se `url` porta alla pagina aperta (stesso percorso, senza contare lo slash finale e i parametri). */
+export function samePage(current: string, url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const a = new URL(current);
+    const b = new URL(url, current);
+    const path = (u: URL) => u.pathname.replace(/\/(?:index\.html)?$/, '') || '/';
+    // "/#cookie" è una sezione della home: vale solo quando si è su quella sezione.
+    return a.origin === b.origin && path(a) === path(b) && (!b.hash || a.hash === b.hash);
+  } catch {
+    return false;
+  }
+}
+
 /** Host di sviluppo: localhost, 127.0.0.1, ::1 e *.local. */
 export function isDevHost(hostname: string): boolean {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');

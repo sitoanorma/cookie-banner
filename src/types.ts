@@ -34,6 +34,8 @@ export interface Service {
   country?: string;
   transfer?: string;
   cookies?: CookieInfo[];
+  /** Altro modo di indicare lo spazio nel browser: equivale a una voce di `cookies` con `type`. */
+  storage?: { type: Exclude<StorageType, 'cookie'>; name: string; purpose?: string }[];
   policy?: string;
 }
 

@@ -59,6 +59,8 @@ export interface Validity {
 export function isStillValid(s: ConsentState, o: Validity): boolean {
   if (s.policy !== o.policy) return false;
   const now = o.now ?? new Date();
+  // Data nel futuro (orologio del dispositivo sbagliato al momento della scelta): la durata non si può calcolare. Un giorno di margine.
+  if (Date.parse(s.at) > now.getTime() + 86_400_000) return false;
   return addMonths(new Date(s.at), o.maxAgeMonths).getTime() > now.getTime();
 }
 
@@ -120,11 +122,16 @@ export function readCookie(cookieHeader: string, name: string): string | null {
   return null;
 }
 
-/** Nomi dei cookie presenti che corrispondono a uno schema della dichiarazione ("_ga", "_ga_*", "_hjSession*"). */
+/** Nomi che corrispondono a uno schema della dichiarazione ("_ga", "_ga_*", "_hjSession*"). Uno schema di soli asterischi non vale. */
+export function matchNames(names: string[], patterns: string[]): string[] {
+  const res = patterns.filter((p) => /[^*\s]/.test(p)).map((p) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '.*') + '$'));
+  return names.filter((n) => res.some((r) => r.test(n)));
+}
+
+/** Nomi dei cookie presenti che corrispondono a uno schema, mai quello del consenso. */
 export function matchCookieNames(cookieHeader: string, patterns: string[]): string[] {
-  const res = patterns.map((p) => new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'));
   const names = cookieHeader.split(';').map((p) => p.split('=')[0]!.trim()).filter(Boolean);
-  return names.filter((n) => n !== COOKIE_NAME && res.some((r) => r.test(n)));
+  return matchNames(names, patterns).filter((n) => n !== COOKIE_NAME);
 }
 
 /** Domini su cui provare a cancellare un cookie: host senza Domain e ogni dominio padre (".a.b.it", ".b.it"). */

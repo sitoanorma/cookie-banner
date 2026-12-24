@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { isDevHost, pickCategories, reopenSettings, throttle } from '../../src/options.ts';
+import { isDevHost, pickCategories, reopenSettings, throttle, monthsOf, samePage } from '../../src/options.ts';
 import { consentDefault, consentDefaultSnippet, defaultCommands, hasConsentDefault } from '../../src/gcm.ts';
 import { cleanServices } from '../../src/declaration.ts';
 import { DICTIONARIES, getTexts } from '../../src/i18n/index.ts';
@@ -223,4 +223,18 @@ test('0.22.0: lockScroll; credit attivo, creditUrl/creditUtm deprecati; link nof
   assert.match(src, /rel: 'nofollow noopener', target: '_blank'/);
   assert.doesNotMatch(src, /creditUrl|creditUtm/);
   assert.match(src, /config\.lockScroll !== false/);
+});
+
+test('monthsOf: numeri, testo, valori non validi', () => {
+  assert.deepEqual([undefined, null, 0, -1, NaN, Infinity, 'x', '6', 12, 0.2].map(monthsOf), [6, 6, 6, 6, 6, 6, 6, 6, 12, 1]);
+});
+
+test('samePage: percorso uguale, slash finale, sezioni e altri siti', () => {
+  const on = 'https://x.it/cookie-policy/?a=1';
+  assert.equal(samePage(on, '/cookie-policy'), true);
+  assert.equal(samePage(on, 'https://x.it/cookie-policy/'), true);
+  assert.equal(samePage(on, 'https://y.it/cookie-policy'), false);
+  assert.equal(samePage(on, undefined), false);
+  assert.equal(samePage('https://x.it/', '/#cookie'), false);
+  assert.equal(samePage('https://x.it/#cookie', '/#cookie'), true);
 });

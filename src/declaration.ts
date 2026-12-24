@@ -17,8 +17,10 @@ export function cleanServices(input: unknown): Service[] {
     if (typeof s.id !== 'string' || typeof s.name !== 'string' || !isCategory(s.category)) continue;
     const svc: Service = { id: s.id, name: s.name, category: s.category };
     for (const k of ['provider', 'purpose', 'country', 'transfer', 'policy'] as const) if (typeof s[k] === 'string') svc[k] = s[k] as string;
-    if (Array.isArray(s.cookies)) {
-      svc.cookies = s.cookies
+    // storage[] è l'altro modo di indicare lo spazio nel browser: qui diventa una voce di cookies[] con il suo tipo.
+    const storage = Array.isArray(s.storage) ? s.storage.filter((c) => !!c && c.type !== 'cookie' && isStorageType(c.type)) : [];
+    if (Array.isArray(s.cookies) || storage.length) {
+      svc.cookies = [...(Array.isArray(s.cookies) ? s.cookies : []), ...storage]
         .filter((c): c is { name: string; duration?: unknown; purpose?: unknown; type?: unknown } => !!c && typeof c === 'object' && typeof (c as { name?: unknown }).name === 'string')
         .map((c) => ({
           name: c.name,
@@ -32,9 +34,16 @@ export function cleanServices(input: unknown): Service[] {
   return out;
 }
 
+/** true per una data vera nel formato AAAA-MM-GG. */
+export function isDate(v: string): boolean {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? Date.parse(v) : NaN;
+  return !Number.isNaN(t) && new Date(t).toISOString().startsWith(v);
+}
+
+/** `updated` resta solo se è una data: una versione come "v3" non deve stare lì (SPEC, sezione 12). */
 export function buildDeclaration(services: Service[], updated?: string): Declaration {
   const d: Declaration = { v: STANDARD_VERSION, services: cleanServices(services) };
-  if (updated) d.updated = updated;
+  if (updated && isDate(updated)) d.updated = updated;
   return d;
 }
 

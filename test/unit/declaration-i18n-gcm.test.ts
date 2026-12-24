@@ -16,6 +16,14 @@ const GA = {
   policy: 'https://policies.google.com/privacy',
 };
 
+test('storage[] vale come cookies[] con type; updated solo se è una data', () => {
+  const s = { id: 'x', name: 'X', category: 'marketing', storage: [{ type: 'localStorage', name: 'x_id', purpose: 'Id' }, { type: 'cookie', name: 'no' }, { type: 'sessionStorage' }, null] };
+  assert.deepEqual(cleanServices([s])[0]!.cookies, [{ name: 'x_id', duration: '', purpose: 'Id', type: 'localStorage' }]);
+  assert.deepEqual(cleanServices([{ ...s, cookies: [{ name: '_x', duration: '1 anno' }] }])[0]!.cookies!.map((c) => c.name), ['_x', 'x_id']);
+  assert.equal(buildDeclaration([GA], '2026-11-01').updated, '2026-11-01');
+  for (const v of ['v3', '2026-13-01', '2026-02-30', '01/11/2026', '7']) assert.equal('updated' in buildDeclaration([GA], v), false, v);
+});
+
 test('buildDeclaration: forma dello SPEC', () => {
   assert.deepEqual(buildDeclaration([GA], '2026-11-01'), { v: '0.1', updated: '2026-11-01', services: [GA] });
 });

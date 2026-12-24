@@ -232,7 +232,8 @@ fermo nella posizione in cui era e lo scroll torna lì dopo la scelta. Il banner
 tra i suoi comandi, Esc non fa nulla (non vale come scelta).
 
 Aprendo «Personalizza» il banner si nasconde e restano le sole preferenze; se il visitatore le chiude senza scegliere
-(X o Esc) il banner ricompare con il focus. Lo scroll torna libero solo dopo la scelta. Con `lockScroll: false` la
+(X o Esc) il banner ricompare con il focus. Lo scroll torna libero solo dopo la scelta. Nelle pagine di `cookiePolicyUrl` e `privacyPolicyUrl` la pagina
+resta scorrevole, così il testo si legge prima di scegliere. Con `lockScroll: false` la
 pagina resta scorrevole e il banner non è modale.
 
 Per nasconderlo in certe situazioni, per esempio sopra la hero su mobile:
@@ -250,6 +251,22 @@ Con `reopenButton: false` metti un link nel footer, perché il visitatore deve p
 ```html
 <a href="#" data-legal-action="reopen">Preferenze cookie</a>
 ```
+
+### CSP, più schede, navigazioni senza ricarica
+
+- **CSP con nonce**: lo `<style>` usa il nonce dello script o l'opzione `nonce`. Con `require-trusted-types-for 'script'`
+  ammetti anche il criterio del banner: `trusted-types sitoanorma`.
+- **Più schede**: una scelta fatta in una scheda vale subito anche nelle altre. Gli script già partiti in quelle schede si
+  fermano al caricamento successivo.
+- **Navigazioni che sostituiscono `<body>`** (Turbo, Astro, htmx): il banner rimette i propri elementi da solo.
+- **Script che aspettano la pagina**: `window.onload = …`, `addEventListener('load' | 'DOMContentLoaded')` e
+  `$(window).on('load')` funzionano anche se lo script parte dopo il consenso, a pagina già caricata. Ogni gestore gira una volta;
+  quelli della pagina già scattati non girano di nuovo. Restano fuori i moduli ES e il codice che si registra da un timer o da
+  una promessa: lì controlla `document.readyState`.
+- **Shadow DOM**: gli elementi bloccati dentro uno shadow root restano bloccati anche dopo il consenso. Attivali tu ascoltando
+  `legal:ready` e `legal:consent`. I pulsanti `data-legal-action` funzionano negli shadow root aperti.
+- **Revoca**: si cancellano i cookie, il localStorage e il sessionStorage dichiarati nei servizi. Dichiarali con il nome
+  o con un prefisso (`_ga*`): `*` da solo non cancella niente.
 
 ## Animazioni
 

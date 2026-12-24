@@ -233,7 +233,8 @@ scroll position comes back after the choice. The banner is modal: `aria-modal="t
 controls, Esc does nothing (it is not a choice).
 
 Opening "Customise" hides the banner and leaves only the preferences; if the visitor closes them without choosing
-(X or Esc) the banner comes back with focus. Scrolling is released only after the choice. With `lockScroll: false`
+(X or Esc) the banner comes back with focus. Scrolling is released only after the choice. On the `cookiePolicyUrl` and `privacyPolicyUrl` pages
+the page still scrolls, so the text can be read before choosing. With `lockScroll: false`
 the page keeps scrolling and the banner is not modal.
 
 To hide it in some situations, for example over the hero on mobile:
@@ -251,6 +252,22 @@ With `reopenButton: false`, put a link in the footer, because visitors must be a
 ```html
 <a href="#" data-legal-action="reopen">Cookie preferences</a>
 ```
+
+### CSP, multiple tabs, navigation without reload
+
+- **CSP with nonce**: the `<style>` uses the script's nonce or the `nonce` option. With `require-trusted-types-for 'script'`
+  also allow the banner's policy: `trusted-types sitoanorma`.
+- **Multiple tabs**: a choice made in one tab applies to the others at once. Scripts already running in those tabs stop
+  at the next load.
+- **Navigation that replaces `<body>`** (Turbo, Astro, htmx): the banner puts its own elements back.
+- **Scripts that wait for the page**: `window.onload = …`, `addEventListener('load' | 'DOMContentLoaded')` and
+  `$(window).on('load')` work even if the script starts after consent, when the page has already loaded. Each handler runs
+  once; page handlers that have already fired do not run again. ES modules and code that registers from a timer or a promise are
+  not covered: check `document.readyState` there.
+- **Shadow DOM**: blocked elements inside a shadow root stay blocked after consent. Activate them yourself by listening to
+  `legal:ready` and `legal:consent`. `data-legal-action` buttons work in open shadow roots.
+- **Withdrawal**: cookies, localStorage and sessionStorage declared in the services are deleted. Declare them by name or
+  prefix (`_ga*`): a lone `*` deletes nothing.
 
 ## Animations
 

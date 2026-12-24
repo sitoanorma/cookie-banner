@@ -71,6 +71,9 @@
   "devDependencies": {
     "axe-core": "4.13.0",
     "esbuild": "0.28.2",
+    "jquery1": "npm:jquery@1.12.4",
+    "jquery3": "npm:jquery@3.7.1",
+    "jquery4": "npm:jquery@4.0.0",
     "playwright-core": "1.63.0",
     "typescript": "6.0.3"
   },

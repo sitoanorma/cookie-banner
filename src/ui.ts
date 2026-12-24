@@ -1,6 +1,6 @@
 /** Banner, preferenze, pulsante «Preferenze cookie» e segnaposto, disegnati dalla configurazione con gli attributi dello standard. */
 import type { Category, Service, Texts } from './types.ts';
-import { ICON_CLOSE, ICON_COOKIE, h, icon, logo, uid } from './dom.ts';
+import { ICON_CLOSE, ICON_COOKIE, h, icon, logo, safeHref, uid } from './dom.ts';
 import { byCategory } from './declaration.ts';
 import { format, joinList } from './i18n/index.ts';
 
@@ -98,6 +98,7 @@ function serviceItem(ctx: UiContext, s: Service): HTMLLIElement {
   ];
   const dl = h('dl', { class: 'lc-dl' });
   for (const [k, v] of rows) if (v) dl.append(h('dt', {}, [k]), h('dd', {}, [v]));
+  const policy = safeHref(s.policy);
   // La colonna «Tipo» compare solo se almeno una voce lo indica; senza tipo la voce è un cookie.
   const typed = !!s.cookies?.some((c) => c.type);
   const cookies = s.cookies?.length
@@ -111,7 +112,7 @@ function serviceItem(ctx: UiContext, s: Service): HTMLLIElement {
     h('p', { class: 'lc-svc-name' }, [s.name]),
     dl.childNodes.length ? dl : null,
     cookies,
-    s.policy ? h('p', {}, [h('a', { href: s.policy, rel: 'noopener', target: '_blank' }, [t.providerPolicy, h('span', { class: 'lc-sr' }, [` ${s.name} ${t.newWindow}`])])]) : null,
+    policy ? h('p', {}, [h('a', { href: policy, rel: 'noopener', target: '_blank' }, [t.providerPolicy, h('span', { class: 'lc-sr' }, [` ${s.name} ${t.newWindow}`])])]) : null,
   ]);
 }
 

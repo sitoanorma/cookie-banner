@@ -116,3 +116,14 @@ test('revoked: categorie tolte', () => {
   assert.deepEqual(revoked(all, normalizeCategories({ analytics: true })), ['preferences', 'marketing']);
   assert.deepEqual(revoked(null, all), []);
 });
+
+test('isStillValid: una data nel futuro (orologio sbagliato) non vale', () => {
+  const now = new Date('2026-12-01T00:00:00Z');
+  const at = (d: string) => ({ ...createState({}, 'p'), at: d });
+  assert.equal(isStillValid(at('2099-01-01T00:00:00Z'), { policy: 'p', maxAgeMonths: 6, now }), false);
+  assert.equal(isStillValid(at('2026-12-01T10:00:00Z'), { policy: 'p', maxAgeMonths: 6, now }), true, 'pochi minuti o ore di scarto sì');
+});
+
+test('matchCookieNames: uno schema di soli asterischi non cancella tutto', () => {
+  assert.deepEqual(matchCookieNames('sessione=1; _ga=2', ['*', '**', ' ']), []);
+});

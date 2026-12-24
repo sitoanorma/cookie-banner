@@ -14,7 +14,8 @@ function readConfig(): Config | false {
   const el = document.getElementById('legal-consent-config');
   if (el?.textContent) {
     try {
-      return JSON.parse(el.textContent) as Config;
+      const c: unknown = JSON.parse(el.textContent);
+      return c === false ? false : c && typeof c === 'object' ? (c as Config) : {};
     } catch {
       console.error('[sitoanorma] JSON di configurazione non valido in #legal-consent-config');
     }

@@ -12,6 +12,8 @@ export declare class Blocker {
     private queue;
     private placeholders;
     private observer;
+    private refused;
+    private late;
     private doc;
     private granted;
     private placeholder;
@@ -19,7 +21,11 @@ export declare class Blocker {
     /** Attiva quello che ora è consentito e mette i segnaposto sugli iframe ancora bloccati. */
     scan(root?: ParentNode): void;
     /** Osserva gli elementi aggiunti dopo (pagine dinamiche). */
-    observe(): void;
+    observe(after?: () => void): void;
+    /** Toglie i segnaposto degli iframe che la pagina ha rimosso. */
+    private sweep;
+    /** Toglie i segnaposto copiati insieme alla pagina (cache di Turbo) che non appartengono a nessun iframe seguito. */
+    dropCopies(): void;
     private process;
     private block;
     private activate;

@@ -33,7 +33,9 @@ export declare function cookieString(s: ConsentState, o: CookieOptions): string;
 export declare function expiredCookieString(name: string, domain?: string): string;
 /** Valore di un cookie da document.cookie, già decodificato. */
 export declare function readCookie(cookieHeader: string, name: string): string | null;
-/** Nomi dei cookie presenti che corrispondono a uno schema della dichiarazione ("_ga", "_ga_*", "_hjSession*"). */
+/** Nomi che corrispondono a uno schema della dichiarazione ("_ga", "_ga_*", "_hjSession*"). Uno schema di soli asterischi non vale. */
+export declare function matchNames(names: string[], patterns: string[]): string[];
+/** Nomi dei cookie presenti che corrispondono a uno schema, mai quello del consenso. */
 export declare function matchCookieNames(cookieHeader: string, patterns: string[]): string[];
 /** Domini su cui provare a cancellare un cookie: host senza Domain e ogni dominio padre (".a.b.it", ".b.it"). */
 export declare function cookieDomains(host: string): (string | undefined)[];
