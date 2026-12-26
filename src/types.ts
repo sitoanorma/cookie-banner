@@ -158,7 +158,7 @@ export interface Config {
    * senza spostare il layout; il banner diventa modale (aria-modal, Tab non esce). Predefinito true; false lo disattiva.
    */
   lockScroll?: boolean;
-  /** Mesi dopo i quali la scelta viene richiesta (predefinito 6). */
+  /** Mesi dopo i quali la scelta viene richiesta (predefinito 6, da 1 a 12; sotto i 6 un avviso in console). */
   maxAgeMonths?: number;
   /** Dominio del cookie legal_consent (es. ".esempio.it" per i sottodomini); predefinito: solo l'host. */
   cookieDomain?: string;

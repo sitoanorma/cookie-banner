@@ -32,10 +32,32 @@ export function pickCategories(configured: Category[] | undefined, used: Iterabl
   return CATEGORIES.filter((c) => c === 'necessary' || u.has(c));
 }
 
-/** Durata della scelta in mesi interi; 6 se manca o non è un numero positivo. Accetta anche un numero scritto come testo. */
-export function monthsOf(v: unknown): number {
+/**
+ * Durata della scelta: le linee guida cookie del Garante (10 giugno 2021, parr. 6.2 e 7.1) chiedono di non riproporre il
+ * banner prima di 6 mesi, salvo cambi delle condizioni o cookie cancellati. Sotto i 6 mesi solo un avviso (la scelta resta
+ * del titolare); oltre i 12 un tetto, perché una scelta che non si rinnova mai non è più un consenso attuale.
+ */
+export const MIN_SUGGESTED_MONTHS = 6;
+export const MAX_MONTHS = 12;
+
+const rawMonths = (v: unknown): number => {
   const n = typeof v === 'string' || typeof v === 'number' ? Number(v) : NaN;
-  return Number.isFinite(n) && n > 0 ? Math.min(1200, Math.max(1, Math.round(n))) : 6;
+  return Number.isFinite(n) && n > 0 ? Math.max(1, Math.round(n)) : 0;
+};
+
+/** Durata della scelta in mesi interi, da 1 a 12; 6 se manca o non è un numero positivo. Accetta anche un numero scritto come testo. */
+export function monthsOf(v: unknown): number {
+  const n = rawMonths(v);
+  return n ? Math.min(MAX_MONTHS, n) : 6;
+}
+
+/** Avviso per la console su `maxAgeMonths`, null se il valore va bene o manca. */
+export function monthsNotice(v: unknown): string | null {
+  const n = rawMonths(v);
+  if (n > MAX_MONTHS) return `[sitoanorma] maxAgeMonths: ${n} mesi ridotti a ${MAX_MONTHS}. La scelta va rinnovata almeno una volta l'anno.`;
+  if (n && n < MIN_SUGGESTED_MONTHS)
+    return `[sitoanorma] maxAgeMonths: ${n} ${n === 1 ? 'mese' : 'mesi'}. Le linee guida cookie del Garante (10/06/2021, parr. 6.2 e 7.1) chiedono di non riproporre il banner prima di 6 mesi, salvo cambi delle condizioni: valuta 6.`;
+  return null;
 }
 
 /** true se `url` porta alla pagina aperta (stesso percorso, senza contare lo slash finale e i parametri). */

@@ -25,7 +25,7 @@ import { consentDefault, consentUpdate } from './gcm.ts';
 import { BLOCKED_SELECTOR, Blocker, categoriesOf } from './blocker.ts';
 import { focusables, h, isShown, safeHref } from './dom.ts';
 import { renderBanner, renderPlaceholder, renderPrefs, renderReopen, renderStatus, type UiContext } from './ui.ts';
-import { DEFAULT_DARK_SELECTOR, isDevHost, monthsOf, pickCategories, reopenSettings, samePage, throttle } from './options.ts';
+import { DEFAULT_DARK_SELECTOR, isDevHost, monthsNotice, monthsOf, pickCategories, reopenSettings, samePage, throttle } from './options.ts';
 import CSS from './styles.css';
 
 export const VERSION = '0.23.0';
@@ -51,7 +51,9 @@ export function init(config: Config = {}, scriptNonce?: string): LegalConsentApi
   const t: Texts = getTexts(lang, config.texts);
   const maxAgeMonths = monthsOf(config.maxAgeMonths);
   // TODO(LEGAL-REVIEW): rinnovo dopo 6 mesi (Linee guida cookie del Garante, 10 giugno 2021: la scelta non va riproposta prima di 6 mesi salvo
-  // cambi delle condizioni). maxAgeMonths è configurabile: valori diversi da 6 vanno giustificati dal titolare.
+  // cambi delle condizioni). maxAgeMonths è configurabile da 1 a 12: sotto i 6 mesi un avviso, oltre i 12 il tetto.
+  const monthsWarning = monthsNotice(config.maxAgeMonths);
+  if (monthsWarning) console.warn(monthsWarning);
   const reloadOnRevoke = config.reloadOnRevoke !== false;
   const debug = config.debug === true || isDevHost(location.hostname);
   const motion = () => !!w.matchMedia?.('(prefers-reduced-motion: no-preference)').matches;

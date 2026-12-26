@@ -3,6 +3,12 @@
 Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) e le versioni seguono il
 [versionamento semantico](https://semver.org/lang/it/).
 
+## [Non rilasciato]
+
+### Cambiato
+
+- `maxAgeMonths` va da 1 a 12 mesi (prima fino a 1200): oltre i 12 vale 12, con un avviso in console. Sotto i 6 mesi un avviso in console, senza bloccare: le linee guida cookie del Garante (10/06/2021, parr. 6.2 e 7.1) chiedono di non riproporre il banner prima di 6 mesi, salvo cambi delle condizioni o cookie cancellati.
+
 ## [0.23.0] - 2026-12-24
 
 ### Licenza

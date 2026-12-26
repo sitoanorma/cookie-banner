@@ -112,7 +112,7 @@ init({ lang: 'en', policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy
 | `lang` | `<html lang>` | `'it'` or `'en'`. |
 | `texts` | | Custom texts, even a single one: `{ accept: 'OK' }`. |
 | `googleConsentMode` | `false` | `true` or `{ waitForUpdate, adsDataRedaction, urlPassthrough }` for Consent Mode v2 signals. |
-| `maxAgeMonths` | `6` | Months after which the choice must be renewed. |
+| `maxAgeMonths` | `6` | Months after which the choice must be renewed, from 1 to 12. Below 6 a console warning (Italian Garante cookie guidelines, 10/06/2021, §§ 6.2 and 7.1: the banner is not shown again before 6 months, unless something changes); above 12 it becomes 12. |
 | `cookieDomain` | host | E.g. `.example.com` to share the choice across subdomains. |
 | `render` | `'auto'` | `'auto'` draws the banner and preferences if the page lacks them; `'never'` uses only the site's markup. |
 | `injectCss` | `true` | `false` injects no `<style>`: load `cookie-banner.css` yourself. |

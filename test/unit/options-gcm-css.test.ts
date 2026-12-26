@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { isDevHost, pickCategories, reopenSettings, throttle, monthsOf, samePage } from '../../src/options.ts';
+import { isDevHost, pickCategories, reopenSettings, throttle, monthsNotice, monthsOf, samePage } from '../../src/options.ts';
 import { consentDefault, consentDefaultSnippet, defaultCommands, hasConsentDefault } from '../../src/gcm.ts';
 import { cleanServices } from '../../src/declaration.ts';
 import { DICTIONARIES, getTexts } from '../../src/i18n/index.ts';
@@ -226,7 +226,14 @@ test('0.22.0: lockScroll; credit attivo, creditUrl/creditUtm deprecati; link nof
 });
 
 test('monthsOf: numeri, testo, valori non validi', () => {
-  assert.deepEqual([undefined, null, 0, -1, NaN, Infinity, 'x', '6', 12, 0.2].map(monthsOf), [6, 6, 6, 6, 6, 6, 6, 6, 12, 1]);
+  assert.deepEqual([undefined, null, 0, -1, NaN, Infinity, 'x', '6', 12, 0.2, 13, '1200'].map(monthsOf), [6, 6, 6, 6, 6, 6, 6, 6, 12, 1, 12, 12]);
+});
+
+test('monthsNotice: avviso sotto i 6 mesi e oltre i 12, niente tra 6 e 12', () => {
+  for (const ok of [undefined, null, 'x', 0, 6, '6', 9, 12]) assert.equal(monthsNotice(ok), null, String(ok));
+  for (const low of [1, 3, '5', 0.2]) assert.match(monthsNotice(low)!, /linee guida cookie del Garante.*6\.2 e 7\.1/, String(low));
+  assert.match(monthsNotice(1200)!, /1200 mesi ridotti a 12/);
+  assert.match(monthsNotice(13)!, /ridotti a 12/);
 });
 
 test('samePage: percorso uguale, slash finale, sezioni e altri siti', () => {
