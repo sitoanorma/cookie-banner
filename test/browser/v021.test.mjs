@@ -40,7 +40,7 @@ test('credito solo nelle preferenze (link nofollow) e reopen solo logo con la sc
   assert.equal(await page.locator(`${banner} .lc-credit`).count(), 0, 'niente credito nel primo livello');
   await page.click(`${banner} [data-legal-action="settings"]`);
   const a = await page.$eval(`${prefs} .lc-credit a`, (e) => ({ text: e.textContent, href: e.getAttribute('href'), rel: e.rel, target: e.target }));
-  assert.deepEqual(a, { text: 'SitoAnorma.it', href: 'https://sitoanorma.it/?utm_source=banner&utm_medium=referral', rel: 'nofollow noopener', target: '_blank' });
+  assert.deepEqual(a, { text: 'SitoANorma.it', href: 'https://sitoanorma.it/?utm_source=banner&utm_medium=referral', rel: 'nofollow noopener', target: '_blank' });
   assert.doesNotMatch(await page.textContent('body'), /Banner (gratuito )?di SitoANorma/);
   await page.click(`${prefs} [data-legal-action="reject"]`);
   await settle(page, 100);

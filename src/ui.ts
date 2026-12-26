@@ -17,12 +17,12 @@ export interface UiContext {
   /** Aspetto: 'neutral' diventa data-lc-look="neutral"; 'sitoanorma' è l'aspetto del CSS senza attributo. */
   look: 'sitoanorma' | 'neutral';
   brandName: boolean;
-  /** Link «SitoAnorma.it» in fondo alle preferenze. */
+  /** Link «SitoANorma.it» in fondo alle preferenze. */
   credit: boolean;
 }
 
 export const BRAND_NAME = 'SitoANorma';
-export const CREDIT_TEXT = 'SitoAnorma.it';
+export const CREDIT_TEXT = 'SitoANorma.it';
 export const CREDIT_URL = 'https://sitoanorma.it/?utm_source=banner&utm_medium=referral';
 
 const themed = <E extends HTMLElement>(ctx: UiContext, el: E): E => {

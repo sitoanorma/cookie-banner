@@ -784,7 +784,7 @@ function isShown(el) {
 
 // src/ui.ts
 var BRAND_NAME = "SitoANorma";
-var CREDIT_TEXT = "SitoAnorma.it";
+var CREDIT_TEXT = "SitoANorma.it";
 var CREDIT_URL = "https://sitoanorma.it/?utm_source=banner&utm_medium=referral";
 var themed = (ctx, el) => {
   if (ctx.theme !== "auto") el.setAttribute("data-lc-theme", ctx.theme);
@@ -969,9 +969,22 @@ function pickCategories(configured, used) {
   const u = new Set(used);
   return CATEGORIES.filter((c) => c === "necessary" || u.has(c));
 }
-function monthsOf(v) {
+var MIN_SUGGESTED_MONTHS = 6;
+var MAX_MONTHS = 12;
+var rawMonths = (v) => {
   const n2 = typeof v === "string" || typeof v === "number" ? Number(v) : NaN;
-  return Number.isFinite(n2) && n2 > 0 ? Math.min(1200, Math.max(1, Math.round(n2))) : 6;
+  return Number.isFinite(n2) && n2 > 0 ? Math.max(1, Math.round(n2)) : 0;
+};
+function monthsOf(v) {
+  const n2 = rawMonths(v);
+  return n2 ? Math.min(MAX_MONTHS, n2) : 6;
+}
+function monthsNotice(v) {
+  const n2 = rawMonths(v);
+  if (n2 > MAX_MONTHS) return `[sitoanorma] maxAgeMonths: ${n2} mesi ridotti a ${MAX_MONTHS}. La scelta va rinnovata almeno una volta l'anno.`;
+  if (n2 && n2 < MIN_SUGGESTED_MONTHS)
+    return `[sitoanorma] maxAgeMonths: ${n2} ${n2 === 1 ? "mese" : "mesi"}. Le linee guida cookie del Garante (10/06/2021, parr. 6.2 e 7.1) chiedono di non riproporre il banner prima di 6 mesi, salvo cambi delle condizioni: valuta 6.`;
+  return null;
 }
 function samePage(current, url) {
   if (!url) return false;
@@ -1023,6 +1036,8 @@ function init(config = {}, scriptNonce) {
   const lang = pickLang(config.lang, doc.documentElement.lang);
   const t = getTexts(lang, config.texts);
   const maxAgeMonths = monthsOf(config.maxAgeMonths);
+  const monthsWarning = monthsNotice(config.maxAgeMonths);
+  if (monthsWarning) console.warn(monthsWarning);
   const reloadOnRevoke = config.reloadOnRevoke !== false;
   const debug = config.debug === true || isDevHost(location.hostname);
   const motion = () => {

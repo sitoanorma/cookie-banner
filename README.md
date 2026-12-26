@@ -118,7 +118,7 @@ init({ policyVersion: '2026-12-01', cookiePolicyUrl: '/cookie-policy' });
 | `nonce` | quello dello script | Nonce CSP per lo `<style>` inserito. |
 | `autoFocus` | `true` | Porta il focus sul banner quando compare. |
 | `lockScroll` | `true` | Finché il banner attende la scelta la pagina non scorre, senza spostare il layout; il banner è modale (`aria-modal="true"`, Tab non esce, Esc non vale come scelta). `false` lo disattiva. |
-| `credit` | `true` | Link «SitoAnorma.it» in fondo alle preferenze (mai nel banner di primo livello), con `rel="nofollow noopener"` e `target="_blank"`. `false` lo toglie. |
+| `credit` | `true` | Link «SitoANorma.it» in fondo alle preferenze (mai nel banner di primo livello), con `rel="nofollow noopener"` e `target="_blank"`. `false` lo toglie. |
 | `reloadOnRevoke` | `true` | Ricarica la pagina quando il visitatore revoca una categoria già concessa (gli script già partiti non si fermano altrimenti). |
 | `record` | `'none'` | URL del tuo server (POST JSON) o funzione per salvare la prova del consenso. |
 | `onConsent` | | Funzione chiamata a ogni scelta. |
@@ -452,5 +452,5 @@ del sito. Per controllare un sito: [sitoanorma.it](https://sitoanorma.it).
 
 ## Licenza
 
-[PolyForm Shield 1.0.0](LICENSE) © [Magazzini UFO](https://magazziniufo.it): codice visibile, uso libero nei propri siti e in quelli dei clienti, anche per
+[PolyForm Shield 1.0.0](LICENSE) © EDX Media SRLS: codice visibile, uso libero nei propri siti e in quelli dei clienti, anche per
 lavoro. Non si può usare per realizzare un prodotto concorrente, nemmeno gratuito.

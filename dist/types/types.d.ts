@@ -138,7 +138,7 @@ export interface Config {
     /** Con theme 'class': selettore che indica il tema scuro, provato su <html> e <body> (predefinito 'html.dark'). */
     darkSelector?: string;
     googleConsentMode?: boolean | GoogleConsentModeOptions;
-    /** Link «SitoAnorma.it» (nofollow) in fondo alle preferenze, mai nel banner di primo livello (predefinito true); false lo toglie. */
+    /** Link «SitoANorma.it» (nofollow) in fondo alle preferenze, mai nel banner di primo livello (predefinito true); false lo toglie. */
     credit?: boolean;
     /** @deprecated Senza effetto dalla 0.21.0: il link del credito è fisso. */
     creditUrl?: string;
@@ -149,7 +149,7 @@ export interface Config {
      * senza spostare il layout; il banner diventa modale (aria-modal, Tab non esce). Predefinito true; false lo disattiva.
      */
     lockScroll?: boolean;
-    /** Mesi dopo i quali la scelta viene richiesta (predefinito 6). */
+    /** Mesi dopo i quali la scelta viene richiesta (predefinito 6, da 1 a 12; sotto i 6 un avviso in console). */
     maxAgeMonths?: number;
     /** Dominio del cookie legal_consent (es. ".esempio.it" per i sottodomini); predefinito: solo l'host. */
     cookieDomain?: string;

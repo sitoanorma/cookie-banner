@@ -38,7 +38,7 @@ test('credito: assente nel banner, presente nelle preferenze, senza richieste', 
   const { page, context, external } = await newPage(env);
   assert.equal(await page.locator('[data-legal="cookie-banner"] .lc-credit').count(), 0);
   await page.click('[data-legal="cookie-banner"] [data-legal-action="settings"]');
-  assert.equal(await page.textContent('[data-legal="cookie-preferences"] .lc-credit'), 'SitoAnorma.it');
+  assert.equal(await page.textContent('[data-legal="cookie-preferences"] .lc-credit'), 'SitoANorma.it');
   assert.doesNotMatch(await page.textContent('body'), /Banner (gratuito )?di SitoANorma/);
   assert.deepEqual(external, []);
   await context.close();

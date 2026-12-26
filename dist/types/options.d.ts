@@ -12,8 +12,17 @@ export declare function reopenSettings(config: Pick<Config, 'reopenButton' | 'br
  * pagina. "necessary" c'è sempre. Senza nessuna categoria trovata restano solo i necessari (niente banner).
  */
 export declare function pickCategories(configured: Category[] | undefined, used: Iterable<string>): Category[];
-/** Durata della scelta in mesi interi; 6 se manca o non è un numero positivo. Accetta anche un numero scritto come testo. */
+/**
+ * Durata della scelta: le linee guida cookie del Garante (10 giugno 2021, parr. 6.2 e 7.1) chiedono di non riproporre il
+ * banner prima di 6 mesi, salvo cambi delle condizioni o cookie cancellati. Sotto i 6 mesi solo un avviso (la scelta resta
+ * del titolare); oltre i 12 un tetto, perché una scelta che non si rinnova mai non è più un consenso attuale.
+ */
+export declare const MIN_SUGGESTED_MONTHS = 6;
+export declare const MAX_MONTHS = 12;
+/** Durata della scelta in mesi interi, da 1 a 12; 6 se manca o non è un numero positivo. Accetta anche un numero scritto come testo. */
 export declare function monthsOf(v: unknown): number;
+/** Avviso per la console su `maxAgeMonths`, null se il valore va bene o manca. */
+export declare function monthsNotice(v: unknown): string | null;
 /** true se `url` porta alla pagina aperta (stesso percorso, senza contare lo slash finale e i parametri). */
 export declare function samePage(current: string, url: string | undefined): boolean;
 /** Host di sviluppo: localhost, 127.0.0.1, ::1 e *.local. */
